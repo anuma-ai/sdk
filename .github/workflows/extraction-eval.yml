@@ -18,7 +18,7 @@ on:
         default: "ab"
         options: ["ab", "save-baseline", "gate"]
       repeat:
-        description: "Runs per config. 5 matches the committed baseline — this suite has no run-count refusal, so a lower value silently compares a smaller mean against the baseline's tolerance."
+        description: "Runs per config. Gate runs use 5; the markets baseline is always saved from 15 regardless of this value. This suite has no run-count refusal, so a lower value silently compares a smaller mean against the baseline's tolerance."
         required: false
         type: string
         default: "5"
@@ -171,7 +171,7 @@ jobs:
         run: |
           set -o pipefail
           echo "::group::save-baseline (markets)"
-          pnpm --silent eval:extraction $EVAL_ARGS --profile zetalabs --save-baseline | tee markets-profile.json
+          pnpm --silent eval:extraction $EVAL_ARGS --repeat 15 --profile zetalabs --save-baseline | tee markets-profile.json
           echo "::endgroup::"
           echo "### Generated markets baseline" >> "$GITHUB_STEP_SUMMARY"
           echo '```json' >> "$GITHUB_STEP_SUMMARY"

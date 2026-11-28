@@ -36,6 +36,16 @@ describe("buildBaseline", () => {
     expect(baseline.metrics.recall.tolerance).toBe(MIN_METRIC_TOLERANCE);
   });
 
+  it("leaves out a metric the dataset cannot measure", () => {
+    const untyped = [overall({ typeAccuracy: null }), overall({ typeAccuracy: null })];
+    const baseline = buildBaseline(untyped, 0.62);
+    expect(baseline.metrics).not.toHaveProperty("typeAccuracy");
+    expect(isValidBaseline(JSON.parse(JSON.stringify(baseline)))).toBe(true);
+    const typed = buildBaseline([overall({ typeAccuracy: 0.9 })], 0.62);
+    expect(typed.metrics.typeAccuracy?.mean).toBeCloseTo(0.9, 5);
+    expect(compareToBaseline(untyped, typed)).toEqual([]);
+  });
+
   it("widens tolerance to the observed spread when it exceeds the floor", () => {
     const runs = [overall({ recall: 0.8 }), overall({ recall: 0.95 })];
     const baseline = buildBaseline(runs, 0.62);
