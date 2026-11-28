@@ -289,7 +289,7 @@ describe("durable extraction across tabs", () => {
     expect(locks.held()).toEqual([]);
   });
 
-  it("hands the drain to a waiting tab when the holder is disposed mid-batch", async () => {
+  it("keeps the drain until a disposed holder's batch settles, then hands it over", async () => {
     await queueJob(idsUpTo(3));
     holdFirstExtraction();
     const holder = extractor(tab());
@@ -297,6 +297,9 @@ describe("durable extraction across tabs", () => {
     extractor(tab());
     await vi.waitFor(() => expect(locks.waiting()).toBe(1));
     holder.dispose();
+    await settle();
+    expect(extractAndRetain).toHaveBeenCalledTimes(1);
+    release();
     await vi.waitFor(async () => expect((await storedJobs())[0].message_ids).toBe("[]"));
     expect(extractedIds()).toEqual([idsUpTo(3), idsUpTo(3)]);
   });

@@ -1,5 +1,4 @@
 import { Q, type Query } from "@nozbe/watermelondb";
-import { sanitizedRaw } from "@nozbe/watermelondb/RawRecord";
 
 import { onKeyAvailable } from "../../react/useEncryption.js";
 import { isEncrypted } from "../db/chat/encryption.js";
@@ -319,11 +318,13 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
   async function freshJobs(query: Query<ExtractionJob>): Promise<ExtractionJob[]> {
     const records = await query.fetch();
     const raws = new Map(
-      ((await query.unsafeFetchRaw()) as { id: string }[]).map((raw) => [raw.id, raw])
+      ((await query.unsafeFetchRaw()) as Record<string, unknown>[]).map((raw) => [raw.id, raw])
     );
     return records.filter((record) => {
       const raw = raws.get(record.id);
-      if (raw) record._raw = sanitizedRaw(raw, jobs.schema);
+      if (raw)
+        for (const { name } of jobs.schema.columnArray)
+          (record._raw as Record<string, unknown>)[name] = raw[name] ?? null;
       return !!raw;
     });
   }
@@ -422,11 +423,6 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     try {
       return await Promise.race([
         new Promise<TurnCompleteEvent | null>((resolve, reject) => {
-          controller.signal.addEventListener(
-            "abort",
-            () => reject(new Error("Extraction session was disposed")),
-            { once: true }
-          );
           const worker = createAutoExtractor({
             ...options,
             signal: controller.signal,
