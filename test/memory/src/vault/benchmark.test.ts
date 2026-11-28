@@ -102,6 +102,7 @@ if (DECOMPOSE_MODE !== "off" && DECOMPOSE_MODE !== "llm") {
   console.error(`Invalid --decompose "${DECOMPOSE_MODE}". Expected "off" or "llm".`);
   process.exit(1);
 }
+const RECENCY = { now: new Date("2026-08-13T18:49:23.397Z") };
 
 const ENTITY_STOPWORDS = new Set([
   "I",
@@ -561,6 +562,7 @@ async function main() {
           minSimilarity: 0,
           rerank: RERANK,
           includeUnrankedTail: true,
+          recency: RECENCY,
           ...(RECENCY_ALPHA !== undefined && { recencyAlpha: RECENCY_ALPHA }),
           ...(RERANK_TOP_N !== undefined && { rerankTopN: RERANK_TOP_N }),
           ...(CE_WEIGHT !== undefined && { ceWeight: CE_WEIGHT }),
@@ -573,6 +575,7 @@ async function main() {
         minSimilarity: 0,
         rerank: RERANK,
         mmr: USE_MMR,
+        recency: RECENCY,
         ...(RECENCY_ALPHA !== undefined && { recencyAlpha: RECENCY_ALPHA }),
         ...(RERANK_TOP_N !== undefined && { rerankTopN: RERANK_TOP_N }),
         ...(CE_WEIGHT !== undefined && { ceWeight: CE_WEIGHT }),
@@ -584,6 +587,7 @@ async function main() {
       ranked = ranker(query.query, queryEmbedding, embeddedItems, {
         limit: embeddedItems.length,
         minSimilarity: 0,
+        ...(RANKER_NAME === "fused" && { recency: RECENCY }),
         ...(RANKER_NAME === "fused" &&
           RECENCY_ALPHA !== undefined && { recencyAlpha: RECENCY_ALPHA }),
       });
