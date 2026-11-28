@@ -19,7 +19,9 @@ const TYPE_BY_CATEGORY: Partial<Record<ExtractionCategory, FactType>> = {
 describe("finance extraction cases", () => {
   it("cover every category of the markets profile, and negatives", () => {
     const categories = new Set(FINANCE_EXTRACTION_CASES.map((c) => c.category));
-    expect([...categories].sort()).toEqual([...Object.keys(TYPE_BY_CATEGORY), "negative"].sort());
+    expect([...categories].sort()).toEqual(
+      [...Object.keys(TYPE_BY_CATEGORY), "multi-fact", "negative"].sort()
+    );
   });
 
   it("include negatives for assistant-stated prices and pasted third-party text", () => {
@@ -34,9 +36,31 @@ describe("finance extraction cases", () => {
   });
 
   it("expect the fact type the profile maps each category to", () => {
-    for (const c of FINANCE_EXTRACTION_CASES.filter((x) => x.category !== "negative")) {
+    for (const c of FINANCE_EXTRACTION_CASES.filter((x) => x.category in TYPE_BY_CATEGORY)) {
       expect(c.expectedTypes, c.id).toEqual(c.expected.map(() => TYPE_BY_CATEGORY[c.category]));
     }
+  });
+
+  it("label every gold fact with a type", () => {
+    for (const c of FINANCE_EXTRACTION_CASES)
+      expect(c.expectedTypes ?? [], c.id).toHaveLength(c.expected.length);
+  });
+
+  it("include a negative for every do-not-extract rule of the profile", () => {
+    expect(FINANCE_EXTRACTION_CASES.map((c) => c.id)).toEqual(
+      expect.arrayContaining([
+        "f-neg-assistant-prices",
+        "f-neg-tool-market-data",
+        "f-neg-one-off-lookup",
+        "f-neg-pasted-research",
+        "f-neg-third-party-position",
+        "f-neg-hypothetical-sizing",
+        "f-neg-wallet-balance-lookup",
+        "f-neg-transaction-hash",
+        "f-venue-beside-wallet-address",
+        "f-venue-beside-account-number",
+      ])
+    );
   });
 
   it("keep every gold fact within the profile content cap", () => {

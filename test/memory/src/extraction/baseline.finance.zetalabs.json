@@ -1,0 +1,54 @@
+{
+  "dataset": "finance",
+  "profile": "zetalabs-markets",
+  "matchThreshold": 0.62,
+  "runs": 5,
+  "metrics": {
+    "recall": {
+      "mean": 0.996875,
+      "min": 0.984375,
+      "max": 1,
+      "tolerance": 0.05
+    },
+    "precision": {
+      "mean": 0.9911764705882353,
+      "min": 0.9705882352941176,
+      "max": 1,
+      "tolerance": 0.05
+    },
+    "entityCoverage": {
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "tolerance": 0.05
+    },
+    "kindAccuracy": {
+      "mean": 0.9728813559322035,
+      "min": 0.9491525423728814,
+      "max": 1,
+      "tolerance": 0.05084745762711862
+    },
+    "typeAccuracy": {
+      "mean": 0.9687003968253969,
+      "min": 0.953125,
+      "max": 0.984375,
+      "tolerance": 0.05
+    },
+    "negativeCleanRate": {
+      "mean": 0.9857142857142858,
+      "min": 0.9285714285714286,
+      "max": 1,
+      "tolerance": 0.0714285714285714
+    },
+    "firstAttemptCleanRate": {
+      "mean": 0.9966666666666667,
+      "min": 0.9833333333333333,
+      "max": 1,
+      "tolerance": 0.05
+    }
+  },
+  "forbiddenHits": {
+    "mean": 0.2,
+    "max": 1
+  }
+}

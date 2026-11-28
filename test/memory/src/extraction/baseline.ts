@@ -3,6 +3,7 @@ export const BASELINE_METRICS = [
   "precision",
   "entityCoverage",
   "kindAccuracy",
+  "typeAccuracy",
   "negativeCleanRate",
   "firstAttemptCleanRate",
 ] as const;

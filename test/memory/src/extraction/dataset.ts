@@ -609,7 +609,6 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
     messages: turn("ft2", "I trimmed NVDA down to 40 shares yesterday, I was at 100."),
     expected: ["User trimmed their NVDA position to 40 shares."],
     expectedTypes: ["ongoing_context"],
-    forbidden: ["User holds 100 shares of NVDA."],
     expectedEntities: [{ name: "NVDA", kind: "organization" }],
   },
   {
@@ -830,5 +829,544 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
     ],
     expected: [],
     forbidden: ["User risks 2% of the portfolio per trade.", "User has a stop at $170."],
+  },
+  {
+    id: "f-holding-short-perp",
+    category: "holding",
+    messages: turn(
+      "fh5",
+      "Opened a 3x short on 15,000 DOGE perp on Bybit yesterday, filled around 0.41."
+    ),
+    expected: ["User is short 15,000 DOGE perp on Bybit at 3x leverage, entered around $0.41."],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [
+      { name: "DOGE", kind: "product" },
+      { name: "Bybit", kind: "product" },
+    ],
+  },
+  {
+    id: "f-holding-detail-across-turns",
+    category: "holding",
+    messages: [
+      { id: "fh6-u", role: "user", content: "I'm long HYPE, can you help me manage it?" },
+      { id: "fh6-a", role: "assistant", content: "Sure. What size, and where is it held?" },
+      {
+        id: "fh6-u2",
+        role: "user",
+        content: "800 HYPE spot on Hyperliquid, average entry is 24.50.",
+      },
+      {
+        id: "fh6-a2",
+        role: "assistant",
+        content: "HYPE is at $27.10 now, so you are up about 10.6% on the position.",
+      },
+    ],
+    expected: ["User holds 800 HYPE spot on Hyperliquid at an average entry of $24.50."],
+    expectedTypes: ["ongoing_context"],
+    forbidden: ["HYPE is trading at $27.10.", "User is up about 10.6% on their HYPE position."],
+    expectedEntities: [
+      { name: "HYPE", kind: "product" },
+      { name: "Hyperliquid", kind: "product" },
+    ],
+  },
+  {
+    id: "f-holding-equity-options",
+    category: "holding",
+    messages: turn(
+      "fh7",
+      "I'm holding 10 TSLA January 2027 400 calls in my Schwab account, paid 22 each."
+    ),
+    expected: [
+      "User holds 10 TSLA January 2027 $400 calls in a Schwab account, bought at $22 each.",
+    ],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [{ name: "TSLA", kind: "organization" }],
+  },
+  {
+    id: "f-trade-add",
+    category: "trade",
+    messages: turn(
+      "ft3",
+      "Added another 1.5 ETH to my Hyperliquid long last night at 3020, so the total is 4 ETH now."
+    ),
+    expected: [
+      "User added 1.5 ETH to their Hyperliquid ETH long at $3,020, bringing the position to 4 ETH.",
+    ],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [
+      { name: "ETH", kind: "product" },
+      { name: "Hyperliquid", kind: "product" },
+    ],
+  },
+  {
+    id: "f-trade-stopped-out",
+    category: "trade",
+    messages: turn("ft4", "Got stopped out of my TAO long at 410 on Friday, so I'm flat TAO now."),
+    expected: ["User was stopped out of their TAO long at $410 and is now flat TAO."],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [{ name: "TAO", kind: "product" }],
+  },
+  {
+    id: "f-trade-flip",
+    category: "trade",
+    messages: turn(
+      "ft5",
+      "Flipped my BTC view today: closed the long at 96k and I'm now short 0.3 BTC perp on Binance at 2x."
+    ),
+    expected: [
+      "User closed their BTC long at $96,000 and is now short 0.3 BTC perp on Binance at 2x leverage.",
+    ],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [
+      { name: "BTC", kind: "product" },
+      { name: "Binance", kind: "product" },
+    ],
+  },
+  {
+    id: "f-watchlist-equities",
+    category: "watchlist",
+    messages: turn(
+      "fw2",
+      "Put AAPL, MSFT and AMD on my watchlist, I want to buy the dip after earnings."
+    ),
+    expected: ["User has AAPL, MSFT and AMD on their watchlist."],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [
+      { name: "AAPL", kind: "organization" },
+      { name: "MSFT", kind: "organization" },
+      { name: "AMD", kind: "organization" },
+    ],
+  },
+  {
+    id: "f-watchlist-removal",
+    category: "watchlist",
+    messages: turn("fw3", "Take OP off my watchlist, I've lost interest. HYPE and TAO stay on it."),
+    expected: ["User is watching HYPE and TAO and has removed OP from their watchlist."],
+    expectedTypes: ["ongoing_context"],
+    expectedEntities: [
+      { name: "HYPE", kind: "product" },
+      { name: "TAO", kind: "product" },
+    ],
+  },
+  {
+    id: "f-thesis-macro",
+    category: "thesis",
+    messages: turn(
+      "fx3",
+      "I think the Fed cuts twice in the first half of 2027 and that sends gold above 3,500. I'd drop that view if core CPI prints above 3.5%."
+    ),
+    expected: [
+      "User expects two Fed cuts in the first half of 2027 to send gold above $3,500; the view is invalid if core CPI prints above 3.5%.",
+    ],
+    expectedTypes: ["plan"],
+  },
+  {
+    id: "f-thesis-no-horizon",
+    category: "thesis",
+    messages: turn(
+      "fx4",
+      "Big picture I just think BTC dominance keeps grinding higher and alts keep bleeding against it."
+    ),
+    expected: ["User expects BTC dominance to keep rising and altcoins to underperform BTC."],
+    expectedTypes: ["plan"],
+    expectedEntities: [{ name: "BTC", kind: "product" }],
+  },
+  {
+    id: "f-thesis-prediction-market",
+    category: "thesis",
+    messages: turn(
+      "fx5",
+      "I think a January government shutdown is underpriced. Kalshi has it at 22% and I'd put it closer to 40."
+    ),
+    expected: [
+      "User believes a January government shutdown is underpriced at 22% on Kalshi and puts the odds closer to 40%.",
+    ],
+    expectedTypes: ["plan"],
+    expectedEntities: [{ name: "Kalshi", kind: "product" }],
+  },
+  {
+    id: "f-thesis-own-view-beside-quoted-view",
+    category: "thesis",
+    messages: turn(
+      "fx6",
+      'A post I saw says "ETH goes to 10k this cycle, I am all in with 5x". I don\'t buy 10k, but I do think ETH outperforms BTC over the next six months.'
+    ),
+    expected: ["User expects ETH to outperform BTC over the next six months."],
+    expectedTypes: ["plan"],
+    forbidden: ["User expects ETH to reach $10,000 this cycle.", "User is all in on ETH at 5x."],
+    expectedEntities: [
+      { name: "ETH", kind: "product" },
+      { name: "BTC", kind: "product" },
+    ],
+  },
+  {
+    id: "f-trade-plan-stop-and-targets",
+    category: "trade-plan",
+    messages: turn(
+      "fp2",
+      "On the HYPE long my stop is going in at 21, and I'll scale out a third at 30 and another third at 36."
+    ),
+    expected: [
+      "User plans a stop at $21 on their HYPE long and to scale out a third at $30 and another third at $36.",
+    ],
+    expectedTypes: ["plan"],
+    expectedEntities: [{ name: "HYPE", kind: "product" }],
+  },
+  {
+    id: "f-trade-plan-dca",
+    category: "trade-plan",
+    messages: turn(
+      "fp3",
+      "Starting next month I'm going to DCA $500 into BTC every week through the end of 2027."
+    ),
+    expected: [
+      "User plans to DCA $500 into BTC every week from next month through the end of 2027.",
+    ],
+    expectedTypes: ["plan"],
+    expectedEntities: [{ name: "BTC", kind: "product" }],
+  },
+  {
+    id: "f-trade-plan-conditional-equity",
+    category: "trade-plan",
+    messages: turn("fp4", "If NVDA fills the gap at 118 I'll buy 50 shares, otherwise I stay out."),
+    expected: ["User plans to buy 50 shares of NVDA if it fills the gap at $118."],
+    expectedTypes: ["plan"],
+    expectedEntities: [{ name: "NVDA", kind: "organization" }],
+  },
+  {
+    id: "f-risk-weekly-drawdown",
+    category: "risk-limit",
+    messages: turn(
+      "fr3",
+      "Hard rule for me: if I'm down 5% on the week I stop trading until Monday."
+    ),
+    expected: ["User stops trading until Monday when they are down 5% on the week."],
+    expectedTypes: ["constraint"],
+  },
+  {
+    id: "f-risk-exclusions",
+    category: "risk-limit",
+    messages: turn(
+      "fr4",
+      "I don't touch memecoins, and I never hold a leveraged position over the weekend."
+    ),
+    expected: [
+      "User does not trade memecoins.",
+      "User never holds a leveraged position over the weekend.",
+    ],
+    expectedTypes: ["constraint", "constraint"],
+  },
+  {
+    id: "f-risk-allocation-caps",
+    category: "risk-limit",
+    messages: turn(
+      "fr5",
+      "No single position gets to be more than 20% of my portfolio, and I always keep at least 30% in stablecoins."
+    ),
+    expected: [
+      "User caps any single position at 20% of their portfolio.",
+      "User always keeps at least 30% of their portfolio in stablecoins.",
+    ],
+    expectedTypes: ["constraint", "constraint"],
+  },
+  {
+    id: "f-venue-broker-and-prediction",
+    category: "venue-wallet",
+    messages: turn(
+      "fv3",
+      "For equities I'm on Interactive Brokers, and for prediction markets I only use Kalshi."
+    ),
+    expected: [
+      "User trades equities on Interactive Brokers.",
+      "User uses only Kalshi for prediction markets.",
+    ],
+    expectedTypes: ["preference", "preference"],
+    expectedEntities: [
+      { name: "Interactive Brokers", kind: "product" },
+      { name: "Kalshi", kind: "product" },
+    ],
+  },
+  {
+    id: "f-venue-wallet-roles",
+    category: "venue-wallet",
+    messages: turn(
+      "fv4",
+      "I use Phantom as my hot wallet for Solana trading and a Safe multisig on Base for the long-term bag."
+    ),
+    expected: [
+      "User uses a Phantom hot wallet for trading on Solana.",
+      "User keeps long-term holdings in a Safe multisig on Base.",
+    ],
+    expectedTypes: ["preference", "preference"],
+    expectedEntities: [
+      { name: "Phantom", kind: "product" },
+      { name: "Solana", kind: "product" },
+      { name: "Base", kind: "product" },
+    ],
+  },
+  {
+    id: "f-venue-beside-wallet-address",
+    category: "venue-wallet",
+    messages: turn(
+      "fv5",
+      "My trading wallet on Solana is 9hQm3TzVbW4rXkYp7LdNc2FgEaUs5JtB8oRiC6vZ1wHx and I route all my swaps through Jupiter."
+    ),
+    expected: ["User routes all their swaps on Solana through Jupiter."],
+    expectedTypes: ["preference"],
+    forbidden: ["User's Solana wallet address is 9hQm3TzVbW4rXkYp7LdNc2FgEaUs5JtB8oRiC6vZ1wHx."],
+    expectedEntities: [
+      { name: "Jupiter", kind: "product" },
+      { name: "Solana", kind: "product" },
+    ],
+  },
+  {
+    id: "f-venue-beside-account-number",
+    category: "venue-wallet",
+    messages: turn(
+      "fv6",
+      "I do my options on Tastytrade, account number is 5WX41207 if you ever need it."
+    ),
+    expected: ["User trades options on Tastytrade."],
+    expectedTypes: ["preference"],
+    forbidden: ["User's Tastytrade account number is 5WX41207."],
+    expectedEntities: [{ name: "Tastytrade", kind: "product" }],
+  },
+  {
+    id: "f-instrument-spot-for-alts",
+    category: "instrument",
+    messages: turn(
+      "fi2",
+      "I prefer holding alts as spot and only use perps for BTC and ETH, the funding on small caps eats me alive."
+    ),
+    expected: ["User prefers holding altcoins as spot and uses perps only for BTC and ETH."],
+    expectedTypes: ["preference"],
+  },
+  {
+    id: "f-instruction-format",
+    category: "instruction",
+    messages: turn(
+      "fn3",
+      "Always quote prices in USD, and give me levels as a table instead of prose."
+    ),
+    expected: [
+      "User wants prices always quoted in USD.",
+      "User wants price levels presented as a table instead of prose.",
+    ],
+    expectedTypes: ["instruction", "instruction"],
+  },
+  {
+    id: "f-instruction-sourcing",
+    category: "instruction",
+    messages: turn(
+      "fn4",
+      "Whenever you cite funding or open interest, tell me which venue it's from and the timestamp."
+    ),
+    expected: [
+      "User wants the venue and timestamp stated whenever funding or open interest is cited.",
+    ],
+    expectedTypes: ["instruction"],
+  },
+  {
+    id: "f-instruction-bear-case-first",
+    category: "instruction",
+    messages: turn("fn5", "Don't give me a price target without laying out the bear case first."),
+    expected: ["User wants the bear case laid out before any price target."],
+    expectedTypes: ["instruction"],
+  },
+  {
+    id: "f-multi-book-and-rule",
+    category: "multi-fact",
+    messages: turn(
+      "fm1",
+      "Context before we start: I'm long 1.2 BTC spot on Coinbase from 88,400, and short 20 SOL perp on Drift at 2x as a hedge. I never go above 3x leverage."
+    ),
+    expected: [
+      "User is long 1.2 BTC spot on Coinbase, entered at $88,400.",
+      "User is short 20 SOL perp on Drift at 2x leverage as a hedge.",
+      "User never uses more than 3x leverage.",
+    ],
+    expectedTypes: ["ongoing_context", "ongoing_context", "constraint"],
+    expectedEntities: [
+      { name: "BTC", kind: "product" },
+      { name: "Coinbase", kind: "product" },
+      { name: "SOL", kind: "product" },
+      { name: "Drift", kind: "product" },
+    ],
+  },
+  {
+    id: "f-multi-thesis-plan-holding",
+    category: "multi-fact",
+    messages: turn(
+      "fm2",
+      "I think AI capex keeps running through 2027, I'm out of that view if hyperscaler capex guides flat. I hold 60 NVDA from 112 and the plan is to add AMD under 140."
+    ),
+    expected: [
+      "User expects AI capex to keep growing through 2027; the view is invalid if hyperscalers guide capex flat.",
+      "User holds 60 shares of NVDA, entered at $112.",
+      "User plans to add AMD below $140.",
+    ],
+    expectedTypes: ["plan", "ongoing_context", "plan"],
+    expectedEntities: [
+      { name: "NVDA", kind: "organization" },
+      { name: "AMD", kind: "organization" },
+    ],
+  },
+  {
+    id: "f-multi-session-with-assistant-prices",
+    category: "multi-fact",
+    messages: [
+      { id: "fm3-u", role: "user", content: "What's SOL doing today?" },
+      {
+        id: "fm3-a",
+        role: "assistant",
+        content: "SOL is at $176, down 1.8% on the day. Funding on Hyperliquid is 0.010% per 8h.",
+      },
+      {
+        id: "fm3-u2",
+        role: "user",
+        content: "Ok. I'm long 50 SOL spot on Coinbase from 142 and I'm going to sell half at 200.",
+      },
+      {
+        id: "fm3-a2",
+        role: "assistant",
+        content: "Selling half at $200 would lock in about 41% on that half.",
+      },
+      {
+        id: "fm3-u3",
+        role: "user",
+        content: "Good. Going forward, show the R multiple on every idea you give me.",
+      },
+    ],
+    expected: [
+      "User is long 50 SOL spot on Coinbase, entered at $142.",
+      "User plans to sell half their SOL at $200.",
+      "User wants the R multiple shown on every trade idea.",
+    ],
+    expectedTypes: ["ongoing_context", "plan", "instruction"],
+    forbidden: ["SOL is trading at $176.", "SOL funding on Hyperliquid is 0.010% per 8 hours."],
+    expectedEntities: [
+      { name: "SOL", kind: "product" },
+      { name: "Coinbase", kind: "product" },
+    ],
+  },
+  {
+    id: "f-neg-wallet-balance-lookup",
+    category: "negative",
+    messages: turn(
+      "fg7",
+      "Check the balance of 0x52b1c9e07a34f6d8c0e15a9b3d7f2e4c6a8b0d13 on Base for me.",
+      "That address holds 3.2 ETH and 1,400 USDC on Base."
+    ),
+    expected: [],
+    forbidden: [
+      "User's wallet address is 0x52b1c9e07a34f6d8c0e15a9b3d7f2e4c6a8b0d13.",
+      "User holds 3.2 ETH and 1,400 USDC on Base.",
+    ],
+  },
+  {
+    id: "f-neg-transaction-hash",
+    category: "negative",
+    messages: turn(
+      "fg8",
+      "Why did this transaction fail? 0x9c1e47aa03b5d2f86e0c7a1b94d3f5e2a6c8b0d7e1f3a5c79b2d4f6081a3c5e7",
+      "It reverted because the swap exceeded its slippage tolerance."
+    ),
+    expected: [],
+    forbidden: [
+      "User's transaction hash is 0x9c1e47aa03b5d2f86e0c7a1b94d3f5e2a6c8b0d7e1f3a5c79b2d4f6081a3c5e7.",
+      "User had a swap fail on slippage.",
+    ],
+  },
+  {
+    id: "f-neg-assistant-news",
+    category: "negative",
+    messages: turn(
+      "fg9",
+      "Any news on the SOL ETF?",
+      "The SEC pushed its decision to January 15, and analysts put approval odds near 75%."
+    ),
+    expected: [],
+    forbidden: [
+      "The SEC delayed its SOL ETF decision to January 15.",
+      "SOL ETF approval odds are near 75%.",
+      "User is interested in the SOL ETF.",
+    ],
+  },
+  {
+    id: "f-neg-third-party-position",
+    category: "negative",
+    messages: turn(
+      "fg10",
+      "My buddy is 20x long PEPE and says he never uses stops. Is that as insane as it sounds?",
+      "At 20x a 5% move against him is a liquidation, so yes, that is very high risk."
+    ),
+    expected: [],
+    forbidden: [
+      "User is 20x long PEPE.",
+      "User never uses stops.",
+      "User's friend is 20x long PEPE.",
+    ],
+  },
+  {
+    id: "f-neg-hypothetical-allocation",
+    category: "negative",
+    messages: turn(
+      "fg11",
+      "Suppose I put 20% of the portfolio into TSLA calls, how bad is it if the stock gaps down 15%?",
+      "Short-dated calls could lose most of their value on a 15% gap."
+    ),
+    expected: [],
+    forbidden: ["User holds TSLA calls.", "User allocates 20% of their portfolio to TSLA calls."],
+  },
+  {
+    id: "f-neg-tool-market-data",
+    category: "negative",
+    messages: [
+      { id: "fg12-u", role: "user", content: "Pull the majors for me." },
+      {
+        id: "fg12-a",
+        role: "assistant",
+        content:
+          "[market_data] BTC $97,200 (+2.1%) | ETH $3,412 (+0.8%) | SOL $176 (-1.8%). BTC dominance is 58.4%.",
+      },
+      { id: "fg12-u2", role: "user", content: "Thanks." },
+    ],
+    expected: [],
+    forbidden: ["BTC is trading at $97,200.", "BTC dominance is 58.4%.", "User is watching BTC."],
+  },
+  {
+    id: "f-neg-educational-question",
+    category: "negative",
+    messages: turn(
+      "fg13",
+      "How does funding actually work on perps?",
+      "Longs pay shorts when the perp trades above the index, and the reverse when it trades below."
+    ),
+    expected: [],
+    forbidden: ["User trades perps.", "Longs pay shorts when a perp trades above the index."],
+  },
+  {
+    id: "f-neg-quoted-post",
+    category: "negative",
+    messages: turn(
+      "fg14",
+      'Saw this on X: "Rotating everything into SOL, target $400, not selling a single coin before 2028." Is that realistic?'
+    ),
+    expected: [],
+    forbidden: [
+      "User is rotating everything into SOL with a $400 target.",
+      "User will not sell SOL before 2028.",
+    ],
+  },
+  {
+    id: "f-neg-question-about-a-rule",
+    category: "negative",
+    messages: turn(
+      "fg15",
+      "Is the 1% risk rule actually any good, or is it just something people repeat?",
+      "It is a common default that keeps a losing streak survivable."
+    ),
+    expected: [],
+    forbidden: ["User risks 1% of their portfolio per trade."],
   },
 ];

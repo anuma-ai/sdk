@@ -10,6 +10,7 @@ import {
 } from "../../../../src/lib/memory/appProfile.js";
 import { extractFacts } from "../../../../src/lib/memory/autoExtract.js";
 import { normalizeEntityName } from "../../../../src/lib/db/entities/types.js";
+import { consoleLogger, setLogger } from "../../../../src/lib/logger.js";
 import { generateEmbeddings } from "../../../../src/lib/memoryEngine/embeddings.js";
 import type { EmbeddingOptions } from "../../../../src/lib/memoryEngine/types.js";
 import {
@@ -40,6 +41,8 @@ function entityMatchScore(gold: string, extracted: string): number {
   for (const t of small) if (!big.has(t)) return 0;
   return small.size / big.size;
 }
+
+setLogger({ ...consoleLogger, debug: console.error, info: console.error });
 
 const NO_KIND = "(no-kind)";
 const MISSED = "(missed)";
@@ -439,6 +442,7 @@ function computeVariance(runs: RunSummary[]): Record<string, VarianceBand> {
     forbiddenHits: band(runs.map((r) => r.overall.forbiddenHits)),
     entityCoverage: band(runs.map((r) => r.overall.entityCoverage)),
     kindAccuracy: band(runs.map((r) => r.overall.kindAccuracy)),
+    typeAccuracy: band(runs.map((r) => r.overall.typeAccuracy)),
     firstAttemptCleanRate: band(runs.map((r) => r.overall.firstAttemptCleanRate)),
   };
 }
@@ -635,6 +639,7 @@ function printVarianceHuman(variance: Record<string, VarianceBand>): void {
   line("Forbidden-fact hits", variance.forbiddenHits, false);
   line("Entity coverage", variance.entityCoverage);
   line("Kind accuracy", variance.kindAccuracy);
+  line("Fact-type accuracy", variance.typeAccuracy);
 }
 
 async function main(): Promise<void> {

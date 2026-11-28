@@ -60,6 +60,7 @@ on:
     paths:
       - ".github/workflows/extraction-eval.yml"
       - "src/lib/memory/autoExtract.ts"
+      - "src/lib/memory/appProfile.ts"
       # The transport the eval actually exercises: request body shape, the
       # task header, JSON extraction/repair, retries. A regression here reads as
       # an extraction regression and was previously invisible to this gate.
@@ -165,12 +166,26 @@ jobs:
           cat test/memory/src/extraction/baseline.json >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Run markets eval (save golden baseline, ZetaLabs profile)
+        if: env.INPUT_MODE == 'save-baseline'
+        run: |
+          set -o pipefail
+          echo "::group::save-baseline (markets)"
+          pnpm --silent eval:extraction $EVAL_ARGS --profile zetalabs --save-baseline | tee markets-profile.json
+          echo "::endgroup::"
+          echo "### Generated markets baseline" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat test/memory/src/extraction/baseline.finance.zetalabs.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload generated baseline
         if: env.INPUT_MODE == 'save-baseline'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: extraction-baseline
-          path: test/memory/src/extraction/baseline.json
+          path: |
+            test/memory/src/extraction/baseline.json
+            test/memory/src/extraction/baseline.finance.zetalabs.json
           if-no-files-found: error
 
       - name: Run eval (regression gate)
@@ -182,6 +197,38 @@ jobs:
           # pipefail so the gate's non-zero exit isn't swallowed by tee.
           set -o pipefail
           pnpm --silent eval:extraction $EVAL_ARGS --baseline test/memory/src/extraction/baseline.json | tee after.json
+
+      - name: Run markets eval (regression gate, ZetaLabs profile)
+        if: ${{ !cancelled() && env.INPUT_MODE == 'gate' }}
+        run: |
+          set -o pipefail
+          pnpm --silent eval:extraction $EVAL_ARGS --profile zetalabs --baseline test/memory/src/extraction/baseline.finance.zetalabs.json | tee markets-profile.json
+
+      - name: Run markets eval (same cases, no profile)
+        if: ${{ !cancelled() && env.INPUT_MODE == 'gate' }}
+        run: |
+          set -o pipefail
+          pnpm --silent eval:extraction $EVAL_ARGS --dataset finance | tee markets-no-profile.json
+
+      - name: Summarize markets profile lift
+        if: always() && env.INPUT_MODE == 'gate'
+        run: |
+          {
+            echo "## Markets extraction eval — ZetaLabs profile vs no profile"
+            if [ -f markets-profile.json ] && [ -f markets-no-profile.json ]; then
+              jq -rn --slurpfile p markets-profile.json --slurpfile n markets-no-profile.json '
+                def mean($r; $k): ($r.variance[$k].mean // $r.overall[$k]);
+                def pct: (. * 1000 | round / 10 | tostring) + "%";
+                "| Metric | Profile | No profile | Lift |",
+                "| --- | --- | --- | --- |",
+                (("recall", "precision", "typeAccuracy", "negativeCleanRate", "entityCoverage", "kindAccuracy") as $k
+                  | "| \($k) | \(mean($p[0]; $k) | pct) | \(mean($n[0]; $k) | pct) | \((mean($p[0]; $k) - mean($n[0]; $k)) * 1000 | round / 10) pp |"),
+                "| forbiddenHits per run | \(mean($p[0]; "forbiddenHits")) | \(mean($n[0]; "forbiddenHits")) | \((mean($p[0]; "forbiddenHits") - mean($n[0]; "forbiddenHits")) * 10 | round / 10) |"
+              ' || echo "_Could not parse the markets results._"
+            else
+              echo "_One of the markets arms did not produce a result._"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Summarize gate result
         if: always() && env.INPUT_MODE == 'gate'
@@ -238,6 +285,8 @@ jobs:
           path: |
             before.json
             after.json
+            markets-profile.json
+            markets-no-profile.json
           if-no-files-found: ignore
 
   # Stable context whatever the gate above did — the `e2e-tools-status` shape,

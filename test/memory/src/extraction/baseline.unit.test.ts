@@ -17,6 +17,7 @@ function overall(partial: Partial<BaselineOverall>): BaselineOverall {
     precision: 0.9,
     entityCoverage: 1,
     kindAccuracy: 1,
+    typeAccuracy: 1,
     negativeCleanRate: 1,
     firstAttemptCleanRate: 1,
     forbiddenHits: 0,
