@@ -1,4 +1,5 @@
-import { Q } from "@nozbe/watermelondb";
+import { Q, type Query } from "@nozbe/watermelondb";
+import { sanitizedRaw } from "@nozbe/watermelondb/RawRecord";
 
 import { onKeyAvailable } from "../../react/useEncryption.js";
 import { isEncrypted } from "../db/chat/encryption.js";
@@ -266,6 +267,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
   let disposed = false;
   let activeBatch: AbortController | null = null;
   let running = false;
+  let queued = false;
   let wakeRequested = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writes: Promise<void> = Promise.resolve();
@@ -276,6 +278,8 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
   const awaitingKey = new Set<string>();
   let keyEpoch = 0;
   const clock = options.now ?? Date.now;
+  const lockName = `anuma-extraction:${database.adapter.dbName ?? ""}:${owner}`;
+  const lockWait = new AbortController();
   const reportError = (error: unknown, conversationId?: string) => {
     try {
       options.onError?.(error instanceof Error ? error : new Error(String(error)), conversationId);
@@ -292,6 +296,47 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
       return "private";
     }
   };
+
+  async function withLock<T>(
+    name: string,
+    signal: AbortSignal | undefined,
+    work: () => Promise<T>
+  ): Promise<T> {
+    const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
+    if (!locks) return work();
+    let granted = false;
+    try {
+      return await locks.request(name, { signal }, () => {
+        granted = true;
+        return work();
+      });
+    } catch (error) {
+      if (granted || signal?.aborted) throw error;
+      return work();
+    }
+  }
+
+  async function freshJobs(query: Query<ExtractionJob>): Promise<ExtractionJob[]> {
+    const records = await query.fetch();
+    const raws = new Map(
+      ((await query.unsafeFetchRaw()) as { id: string }[]).map((raw) => [raw.id, raw])
+    );
+    return records.filter((record) => {
+      const raw = raws.get(record.id);
+      if (raw) record._raw = sanitizedRaw(raw, jobs.schema);
+      return !!raw;
+    });
+  }
+
+  function writeJobs<T>(work: () => Promise<T>): Promise<T> {
+    return withLock(`${lockName}:write`, undefined, () => database.write(work));
+  }
+
+  function writeJob(job: ExtractionJob, work: () => Promise<unknown>): Promise<void> {
+    return writeJobs(async () => {
+      if ((await freshJobs(jobs.query(Q.where("id", job.id)))).length) await work();
+    });
+  }
 
   async function fromSource<T>(call: Promise<T>): Promise<T> {
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -351,7 +396,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
 
   function schedule(delay: number): void {
     if (disposed) return;
-    if (running || timer !== undefined) {
+    if (running || queued || timer !== undefined) {
       if (running) wakeRequested = true;
       return;
     }
@@ -377,6 +422,11 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     try {
       return await Promise.race([
         new Promise<TurnCompleteEvent | null>((resolve, reject) => {
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new Error("Extraction session was disposed")),
+            { once: true }
+          );
           const worker = createAutoExtractor({
             ...options,
             signal: controller.signal,
@@ -436,7 +486,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     const sequences = new Map<string, number>();
     for (const message of loaded)
       if (message && message.messageId > 0) sequences.set(message.uniqueId, message.messageId);
-    await database.write(async () => {
+    await writeJob(job, async () => {
       if (disposed) return;
       const current = idsOf(job);
       const acknowledged = ids.filter((id) => current.includes(id));
@@ -496,7 +546,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     if (lastCounted !== undefined && now - lastCounted < MIN_FAILED_SESSION_GAP_MS) return false;
     const failures = failedSessionsOf(job, head) + 1;
     if (failures < MAX_FAILED_SESSIONS) {
-      await database.write(() =>
+      await writeJob(job, () =>
         job.update((r) => {
           r._setRaw("failed_sessions", failures);
           r._setRaw("failed_head", head);
@@ -512,7 +562,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
         if (message && dropped.has(message.uniqueId) && message.messageId > (newest?.seq ?? 0))
           newest = { id: message.uniqueId, seq: message.messageId };
       const advance = newest !== undefined && newest.seq > (seqOf(job) ?? 0) ? newest : undefined;
-      await database.write(() =>
+      await writeJob(job, () =>
         job.update((r) => {
           r._setRaw("message_ids", JSON.stringify(idsOf(job).filter((id) => !dropped.has(id))));
           if (advance) {
@@ -546,6 +596,21 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
   }
 
   async function drain(): Promise<void> {
+    if (disposed || running || queued) return;
+    queued = true;
+    try {
+      await withLock(`${lockName}:drain`, lockWait.signal, () => {
+        queued = false;
+        return drainPending();
+      });
+    } catch (error) {
+      if (!disposed) reportError(error);
+    } finally {
+      queued = false;
+    }
+  }
+
+  async function drainPending(): Promise<void> {
     if (disposed || running) return;
     running = true;
     wakeRequested = false;
@@ -554,9 +619,9 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     let sourceWaiting = false;
     try {
       await writes;
-      const pending = await jobs
-        .query(Q.where("owner_key", owner!), Q.where("message_ids", Q.notEq("[]")))
-        .fetch();
+      const pending = await freshJobs(
+        jobs.query(Q.where("owner_key", owner!), Q.where("message_ids", Q.notEq("[]")))
+      );
       storeFailures = 0;
       let processed = 0;
       for (const job of pending) {
@@ -594,7 +659,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
                 .query(Q.where("conversation_id", conversationId), Q.where("is_deleted", false))
                 .fetchCount()) > 0;
           if (!present) {
-            await database.write(() => job.destroyPermanently());
+            await writeJob(job, () => job.destroyPermanently());
             continue;
           }
           ids = idsOf(job).slice(0, 20);
@@ -606,7 +671,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
             if (attempted < MAX_ATTEMPTS - 1)
               throw new Error("Source messages not yet available; retained for retry");
             const dropped = new Set(missing);
-            await database.write(() =>
+            await writeJob(job, () =>
               job.update((r) =>
                 r._setRaw(
                   "message_ids",
@@ -628,7 +693,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
             ids.filter((_id, index) => loaded[index]?.conversationId !== conversationId)
           );
           if (foreign.size) {
-            await database.write(() =>
+            await writeJob(job, () =>
               job.update((r) =>
                 r._setRaw(
                   "message_ids",
@@ -746,6 +811,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
   function dispose(): void {
     disposed = true;
     activeBatch?.abort(options.signal?.reason);
+    lockWait.abort();
     if (timer !== undefined) clearTimeout(timer);
     options.signal?.removeEventListener("abort", dispose);
     unsubscribeKey?.();
@@ -773,10 +839,10 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
       const scope = currentScope();
       writes = writes
         .then(() =>
-          database.write(async () => {
-            const existing = await jobs
-              .query(Q.where("owner_key", owner), Q.where("conversation_id", conversationId))
-              .fetch();
+          writeJobs(async () => {
+            const existing = await freshJobs(
+              jobs.query(Q.where("owner_key", owner), Q.where("conversation_id", conversationId))
+            );
             const job = existing.find(
               (candidate) =>
                 candidate._getRaw("scope") === scope &&
