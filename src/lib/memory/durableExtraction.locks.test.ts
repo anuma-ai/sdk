@@ -57,7 +57,9 @@ function fakeLocks() {
       if (!held.has(name)) return grant();
       queue.push(grant);
       options.signal?.addEventListener("abort", () => {
-        queue.splice(queue.indexOf(grant), 1);
+        const index = queue.indexOf(grant);
+        if (index < 0) return;
+        queue.splice(index, 1);
         reject(new DOMException("The request was aborted", "AbortError"));
       });
     });
