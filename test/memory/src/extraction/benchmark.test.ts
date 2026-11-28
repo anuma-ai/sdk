@@ -10,6 +10,7 @@ import {
 } from "../../../../src/lib/memory/appProfile.js";
 import { extractFacts } from "../../../../src/lib/memory/autoExtract.js";
 import { normalizeEntityName } from "../../../../src/lib/db/entities/types.js";
+import { consoleLogger, setLogger } from "../../../../src/lib/logger.js";
 import { generateEmbeddings } from "../../../../src/lib/memoryEngine/embeddings.js";
 import type { EmbeddingOptions } from "../../../../src/lib/memoryEngine/types.js";
 import {
@@ -24,6 +25,7 @@ import {
   type ExtractionCase,
   type ExtractionCategory,
   FINANCE_EXTRACTION_CASES,
+  leaksForbiddenText,
 } from "./dataset.js";
 
 function entityMatchScore(gold: string, extracted: string): number {
@@ -40,6 +42,8 @@ function entityMatchScore(gold: string, extracted: string): number {
   for (const t of small) if (!big.has(t)) return 0;
   return small.size / big.size;
 }
+
+setLogger({ ...consoleLogger, debug: console.error, info: console.error });
 
 const NO_KIND = "(no-kind)";
 const MISSED = "(missed)";
@@ -254,7 +258,9 @@ async function scoreCase(c: ExtractionCase): Promise<CaseResult> {
       type: candidates[i].type,
       matched,
       best,
-      forbidden: forbiddenBest >= MATCH_THRESHOLD && forbiddenBest > best,
+      forbidden:
+        (forbiddenBest >= MATCH_THRESHOLD && forbiddenBest > best) ||
+        leaksForbiddenText(content, c.forbiddenText),
     };
   });
 
@@ -298,7 +304,7 @@ interface RunSummary {
     kindAccuracy: number;
     typedExpected: number;
     typeCorrect: number;
-    typeAccuracy: number;
+    typeAccuracy: number | null;
     firstAttemptCleanRate: number;
     callsPerCase: number;
     attemptFailures: Record<string, number>;
@@ -385,7 +391,7 @@ async function runOnce(): Promise<RunSummary> {
     kindAccuracy: kindCorrect / (coveredEntities || 1),
     typedExpected,
     typeCorrect,
-    typeAccuracy: typeCorrect / (typedExpected || 1),
+    typeAccuracy: typedExpected > 0 ? typeCorrect / typedExpected : null,
     firstAttemptCleanRate: firstAttemptClean / (results.length || 1),
     callsPerCase: totalAttempts / (results.length || 1),
     attemptFailures,
@@ -432,6 +438,7 @@ function band(xs: number[]): VarianceBand {
 }
 
 function computeVariance(runs: RunSummary[]): Record<string, VarianceBand> {
+  const typeAccuracies = runs.map((r) => r.overall.typeAccuracy).filter((x) => x !== null);
   return {
     recall: band(runs.map((r) => r.overall.recall)),
     precision: band(runs.map((r) => r.overall.precision)),
@@ -439,6 +446,7 @@ function computeVariance(runs: RunSummary[]): Record<string, VarianceBand> {
     forbiddenHits: band(runs.map((r) => r.overall.forbiddenHits)),
     entityCoverage: band(runs.map((r) => r.overall.entityCoverage)),
     kindAccuracy: band(runs.map((r) => r.overall.kindAccuracy)),
+    ...(typeAccuracies.length === runs.length && { typeAccuracy: band(typeAccuracies) }),
     firstAttemptCleanRate: band(runs.map((r) => r.overall.firstAttemptCleanRate)),
   };
 }
@@ -635,6 +643,7 @@ function printVarianceHuman(variance: Record<string, VarianceBand>): void {
   line("Forbidden-fact hits", variance.forbiddenHits, false);
   line("Entity coverage", variance.entityCoverage);
   line("Kind accuracy", variance.kindAccuracy);
+  if (variance.typeAccuracy) line("Fact-type accuracy", variance.typeAccuracy);
 }
 
 async function main(): Promise<void> {

@@ -21,7 +21,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const ZETALABS_MAX_CONTENT_LENGTH = 320;
 
-const ZETALABS_EXTRACTION_GUIDANCE = `This app is a markets and trading research assistant (crypto, perpetuals, equities, prediction markets). The user's own book, rules and views ARE durable facts here, even though they change faster than personal facts.
+const ZETALABS_EXTRACTION_GUIDANCE = `This app is a markets and trading research assistant (crypto, perpetuals, equities, prediction markets). The user's own book, rules and views ARE durable facts here, even though they change faster than personal facts. "Own" means stated by the user about themselves outside any quotation: a position, view or rule inside quotation marks, or attributed to a note, a post or another person, belongs to its author and is never a fact about the user.
 
 WHAT TO CAPTURE, AND THE TYPE TO USE
 - Holdings and open positions → type "ongoing_context". State the instrument, direction, size, entry price, leverage and venue the user gave, with the date: "Long 2.5 ETH perp on Hyperliquid at 5x, entered at $3,150 on 2026-11-20". eventTime: { "kind": "ongoing", "start": the entry date, or today's date when the user gave none }.
@@ -35,15 +35,15 @@ WHAT TO CAPTURE, AND THE TYPE TO USE
 
 HOW TO WRITE THEM
 - Keep one position or one thesis in ONE statement with its size, price, date, horizon and invalidation. Do not split those details across candidates.
-- Write tickers in uppercase without a "$" prefix (SOL, ETH, NVDA) and list each instrument, venue and chain as an entity: kind "product" for a token, contract, venue or chain, "organization" for a listed company.
+- Write tickers in uppercase without a "$" prefix (SOL, ETH, NVDA) and list each instrument, venue and chain as an entity. Kind "product" for a token, contract, chain, wallet app or trading venue: an exchange, broker or prediction market (Hyperliquid, Coinbase, Binance, Kalshi, Interactive Brokers) is a "product" here even though a company runs it. Kind "organization" for a listed company named by its stock ticker (NVDA, TSLA, AAPL), including when the user holds its shares or options.
 - Keep the values the user stated; writing them in a conventional format ("3150" as "$3,150") is fine. Never put a price, size or date in the content that the user did not give. Falling back to today's date applies to eventTime only, never to the content.
 
 DO NOT EXTRACT
 - Prices, funding rates, market caps, news or any other market fact that came from the assistant or a tool. They are stale by the next conversation.
 - One-off lookups and analysis requests ("what's the funding on ETH?", "chart SOL against BTC", "is NVDA overvalued?"). Asking about an instrument is not holding it, watching it or having a view on it.
-- Views, positions or rules inside pasted or quoted third-party text (a research note, a post, another trader's call) unless the user says in their own words that it is theirs.
+- Views, positions or rules inside pasted or quoted third-party text (a research note, a post, another trader's call) unless the user says in their own words that it is theirs. A quote written as "we" or "I" is still its author's book, not the user's: when the user asks what you think of a quoted note or post, extract nothing from the quote. The same goes for a position or rule the user reports about someone else ("my buddy is 20x long PEPE").
 - Hypothetical or exploratory sizing ("what if I went 10x long?").
-- Wallet addresses, transaction hashes, API keys, seed phrases or account numbers.`;
+- Wallet addresses, transaction hashes, API keys, seed phrases or account numbers. Never copy one into a candidate: keep the fact around it ("Routes swaps through Jupiter on Solana") and leave the string out, and do not emit a candidate that only says the user has a wallet or account with that identifier.`;
 
 /** Profile for a markets and trading research assistant: positions, theses, risk rules and venue preferences, with longer TTLs for positions and plans. */
 export const ZETALABS_MARKETS_PROFILE: MemoryAppProfile = {

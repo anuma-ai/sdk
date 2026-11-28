@@ -3,6 +3,7 @@ export const BASELINE_METRICS = [
   "precision",
   "entityCoverage",
   "kindAccuracy",
+  "typeAccuracy",
   "negativeCleanRate",
   "firstAttemptCleanRate",
 ] as const;
@@ -11,7 +12,10 @@ export type BaselineMetric = (typeof BASELINE_METRICS)[number];
 export const MIN_METRIC_TOLERANCE = 0.05;
 export const FORBIDDEN_HITS_TOLERANCE = 1;
 
-export type BaselineOverall = Record<BaselineMetric, number> & { forbiddenHits: number };
+export type BaselineOverall = Record<Exclude<BaselineMetric, "typeAccuracy">, number> & {
+  typeAccuracy: number | null;
+  forbiddenHits: number;
+};
 
 export interface BaselineMetricBand {
   mean: number;
@@ -29,7 +33,9 @@ export const DEFAULT_BASELINE_SETUP: BaselineSetup = { dataset: "general", profi
 export interface ExtractionBaseline extends Partial<BaselineSetup> {
   matchThreshold: number;
   runs: number;
-  metrics: Record<BaselineMetric, BaselineMetricBand>;
+  metrics: Record<Exclude<BaselineMetric, "typeAccuracy">, BaselineMetricBand> & {
+    typeAccuracy?: BaselineMetricBand;
+  };
   forbiddenHits: { mean: number; max: number };
 }
 
@@ -83,8 +89,9 @@ function meanOf(xs: number[]): number {
   return xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
 }
 
-function series(runs: readonly BaselineOverall[], metric: BaselineMetric): number[] {
-  return runs.map((r) => r[metric]);
+function series(runs: readonly BaselineOverall[], metric: BaselineMetric): number[] | null {
+  const xs = runs.map((r) => r[metric]);
+  return xs.every((x) => x !== null) ? xs : null;
 }
 
 export function buildBaseline(
@@ -92,9 +99,10 @@ export function buildBaseline(
   matchThreshold: number,
   setup: BaselineSetup = DEFAULT_BASELINE_SETUP
 ): ExtractionBaseline {
-  const metrics = {} as Record<BaselineMetric, BaselineMetricBand>;
+  const metrics = {} as ExtractionBaseline["metrics"];
   for (const m of BASELINE_METRICS) {
     const xs = series(runs, m);
+    if (!xs) continue;
     const min = Math.min(...xs);
     const max = Math.max(...xs);
     metrics[m] = {
@@ -122,8 +130,9 @@ export function compareToBaseline(
   const regressions: BaselineRegression[] = [];
   for (const m of BASELINE_METRICS) {
     const base = baseline.metrics?.[m];
-    if (!base) continue;
-    const current = meanOf(series(runs, m));
+    const xs = series(runs, m);
+    if (!base || !xs) continue;
+    const current = meanOf(xs);
     if (base.mean - current > base.tolerance) {
       regressions.push({ metric: m, baseline: base.mean, current, tolerance: base.tolerance });
     }

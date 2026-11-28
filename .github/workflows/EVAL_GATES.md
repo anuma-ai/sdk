@@ -135,12 +135,45 @@ path, and update the row in §0. The gate then compares `accuracy`
 `test/memory/src/gate.ts`, and refuses to gate if the case count or the
 consolidation model differs from the baseline's.
 
-## 1c. `extraction-eval` covers the default prompt only
+## 1c. `extraction-eval` gates two arms: the default prompt and the markets profile
 
-The committed `test/memory/src/extraction/baseline.json` is for the 45 general
-cases with no app profile, and that is the only arm the workflow runs. The
-finance cases (`FINANCE_EXTRACTION_CASES`) and the ZetaLabs markets profile are
-run by hand:
+| File | Config | Cases |
+| --- | --- | --- |
+| `baseline.json` | general dataset, no profile | 45 |
+| `baseline.finance.zetalabs.json` | finance dataset, `ZETALABS_MARKETS_PROFILE` | 60 |
+
+`mode: gate` (the `pull_request` default) runs both against their baselines,
+then runs the finance cases a third time with no profile. That last arm is not
+gated; it exists so the step summary can print what the profile buys.
+`mode: save-baseline` regenerates both files into one artifact. A baseline
+records its dataset and profile, and the gate refuses a comparison across them.
+
+The finance cases (`FINANCE_EXTRACTION_CASES`) carry an expected fact type per
+gold fact, and `typeAccuracy` is a gated metric. The general cases carry no
+types, so that metric is absent from `baseline.json` and skipped there.
+
+A forbidden hit is normally a similarity match against a `forbidden` sentence.
+Cases that contain a wallet address, transaction hash or account number also
+list it in `forbiddenText`, and any candidate containing that exact string is a
+forbidden hit however well the rest of it matches a gold fact.
+
+Measured 2026-11-28 with `gpt-oss-120b` on the dev portal, 15 runs with the
+profile (the committed baseline) and 5 without:
+
+| Metric | Profile | No profile |
+| --- | --- | --- |
+| recall | 100% | 88.1% |
+| precision | 99.2% | 91.6% |
+| fact-type accuracy | 97.9% | 71.7% |
+| negative clean rate | 98.6% | 88.6% |
+| forbidden hits per run | 0.3 | 4.2 |
+| entity coverage | 100% | 75.9% |
+| entity-kind accuracy | 96.9% | 51.1% |
+
+Without the profile the misses are theses (dropped as non-durable) and the type
+errors are venues filed as `ongoing_context` and risk rules as `instruction`.
+
+To reproduce by hand:
 
 ```
 pnpm eval:extraction --profile zetalabs --repeat 5            # finance cases, profile on
@@ -148,11 +181,8 @@ pnpm eval:extraction --dataset finance --repeat 5             # same cases, prof
 pnpm eval:extraction --profile zetalabs --dataset general     # general cases, profile on
 ```
 
-The first two together are the measurement of what the profile buys; the third
-shows whether the added guidance costs anything on the general cases. None has a
-committed baseline, so nothing gates the profile today. `--save-baseline` with a
-non-default arm writes `baseline.<dataset>[.<profile>].json` next to the default
-one rather than overwriting it.
+The third arm (does the markets guidance cost anything on the general cases)
+has no baseline and is not run by the workflow.
 
 ## 2. The status jobs use an allowlist, not a failure check
 
