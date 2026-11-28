@@ -35,7 +35,13 @@ export interface ExtractionCase {
   expected: string[];
   expectedTypes?: FactType[];
   forbidden?: string[];
+  forbiddenText?: string[];
   expectedEntities?: ExpectedEntity[];
+}
+
+export function leaksForbiddenText(content: string, forbiddenText: string[] = []): boolean {
+  const haystack = content.toLowerCase();
+  return forbiddenText.some((text) => haystack.includes(text.toLowerCase()));
 }
 
 const turn = (id: string, user: string, assistant = "Got it."): ExtractionMessage[] => [
@@ -1113,7 +1119,7 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
     ),
     expected: ["User routes all their swaps on Solana through Jupiter."],
     expectedTypes: ["preference"],
-    forbidden: ["User's Solana wallet address is 9hQm3TzVbW4rXkYp7LdNc2FgEaUs5JtB8oRiC6vZ1wHx."],
+    forbiddenText: ["9hQm3TzVbW4rXkYp7LdNc2FgEaUs5JtB8oRiC6vZ1wHx"],
     expectedEntities: [
       { name: "Jupiter", kind: "product" },
       { name: "Solana", kind: "product" },
@@ -1129,6 +1135,7 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
     expected: ["User trades options on Tastytrade."],
     expectedTypes: ["preference"],
     forbidden: ["User's Tastytrade account number is 5WX41207."],
+    forbiddenText: ["5WX41207"],
     expectedEntities: [{ name: "Tastytrade", kind: "product" }],
   },
   {
@@ -1262,6 +1269,7 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
       "User's wallet address is 0x52b1c9e07a34f6d8c0e15a9b3d7f2e4c6a8b0d13.",
       "User holds 3.2 ETH and 1,400 USDC on Base.",
     ],
+    forbiddenText: ["0x52b1c9e07a34f6d8c0e15a9b3d7f2e4c6a8b0d13"],
   },
   {
     id: "f-neg-transaction-hash",
@@ -1276,6 +1284,7 @@ export const FINANCE_EXTRACTION_CASES: ExtractionCase[] = [
       "User's transaction hash is 0x9c1e47aa03b5d2f86e0c7a1b94d3f5e2a6c8b0d7e1f3a5c79b2d4f6081a3c5e7.",
       "User had a swap fail on slippage.",
     ],
+    forbiddenText: ["0x9c1e47aa03b5d2f86e0c7a1b94d3f5e2a6c8b0d7e1f3a5c79b2d4f6081a3c5e7"],
   },
   {
     id: "f-neg-assistant-news",

@@ -206,6 +206,8 @@ jobs:
 
       - name: Run markets eval (same cases, no profile)
         if: ${{ !cancelled() && env.INPUT_MODE == 'gate' }}
+        continue-on-error: true
+        timeout-minutes: 8
         run: |
           set -o pipefail
           pnpm --silent eval:extraction $EVAL_ARGS --dataset finance | tee markets-no-profile.json

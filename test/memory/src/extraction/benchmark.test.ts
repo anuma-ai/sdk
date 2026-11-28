@@ -25,6 +25,7 @@ import {
   type ExtractionCase,
   type ExtractionCategory,
   FINANCE_EXTRACTION_CASES,
+  leaksForbiddenText,
 } from "./dataset.js";
 
 function entityMatchScore(gold: string, extracted: string): number {
@@ -257,7 +258,9 @@ async function scoreCase(c: ExtractionCase): Promise<CaseResult> {
       type: candidates[i].type,
       matched,
       best,
-      forbidden: forbiddenBest >= MATCH_THRESHOLD && forbiddenBest > best,
+      forbidden:
+        (forbiddenBest >= MATCH_THRESHOLD && forbiddenBest > best) ||
+        leaksForbiddenText(content, c.forbiddenText),
     };
   });
 

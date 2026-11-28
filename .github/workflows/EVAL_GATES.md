@@ -152,17 +152,23 @@ The finance cases (`FINANCE_EXTRACTION_CASES`) carry an expected fact type per
 gold fact, and `typeAccuracy` is a gated metric. The general cases carry no
 types, so that metric is absent from `baseline.json` and skipped there.
 
-Measured 2026-11-28, 5 runs per arm, `gpt-oss-120b` on the dev portal:
+A forbidden hit is normally a similarity match against a `forbidden` sentence.
+Cases that contain a wallet address, transaction hash or account number also
+list it in `forbiddenText`, and any candidate containing that exact string is a
+forbidden hit however well the rest of it matches a gold fact.
+
+Measured 2026-11-28 with `gpt-oss-120b` on the dev portal, 15 runs with the
+profile (the committed baseline) and 5 without:
 
 | Metric | Profile | No profile |
 | --- | --- | --- |
-| recall | 99.7% | 88.1% |
-| precision | 99.1% | 91.6% |
-| fact-type accuracy | 96.9% | 71.7% |
+| recall | 100% | 88.1% |
+| precision | 99.2% | 91.6% |
+| fact-type accuracy | 97.9% | 71.7% |
 | negative clean rate | 98.6% | 88.6% |
-| forbidden hits per run | 0.2 | 4.2 |
+| forbidden hits per run | 0.3 | 4.2 |
 | entity coverage | 100% | 75.9% |
-| entity-kind accuracy | 97.3% | 51.1% |
+| entity-kind accuracy | 96.9% | 51.1% |
 
 Without the profile the misses are theses (dropped as non-durable) and the type
 errors are venues filed as `ongoing_context` and risk rules as `instruction`.

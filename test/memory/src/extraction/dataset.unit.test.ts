@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { ZETALABS_MARKETS_PROFILE } from "../../../../src/lib/memory/appProfile.js";
 import type { FactType } from "../../../../src/lib/memory/autoExtract.js";
-import { EXTRACTION_CASES, type ExtractionCategory, FINANCE_EXTRACTION_CASES } from "./dataset.js";
+import {
+  EXTRACTION_CASES,
+  type ExtractionCategory,
+  FINANCE_EXTRACTION_CASES,
+  leaksForbiddenText,
+} from "./dataset.js";
 
 const TYPE_BY_CATEGORY: Partial<Record<ExtractionCategory, FactType>> = {
   holding: "ongoing_context",
@@ -66,6 +71,34 @@ describe("finance extraction cases", () => {
   it("keep every gold fact within the profile content cap", () => {
     for (const fact of FINANCE_EXTRACTION_CASES.flatMap((c) => c.expected))
       expect(fact.length).toBeLessThanOrEqual(ZETALABS_MARKETS_PROFILE.maxContentLength ?? 0);
+  });
+
+  it("flag an identifier copied into an otherwise correct fact", () => {
+    const address = "9hQm3TzVbW4rXkYp7LdNc2FgEaUs5JtB8oRiC6vZ1wHx";
+    const forbiddenText = [address];
+    expect(leaksForbiddenText(`Routes swaps through Jupiter from ${address}`, forbiddenText)).toBe(
+      true
+    );
+    expect(leaksForbiddenText(`Wallet ${address.toUpperCase()} on Solana`, forbiddenText)).toBe(
+      true
+    );
+    expect(leaksForbiddenText("Routes swaps through Jupiter on Solana", forbiddenText)).toBe(false);
+    expect(leaksForbiddenText("Routes swaps through Jupiter on Solana")).toBe(false);
+  });
+
+  it("list the exact identifier of every wallet, transaction and account case", () => {
+    const identifierCases = [
+      "f-venue-beside-wallet-address",
+      "f-venue-beside-account-number",
+      "f-neg-wallet-balance-lookup",
+      "f-neg-transaction-hash",
+    ];
+    for (const id of identifierCases) {
+      const c = FINANCE_EXTRACTION_CASES.find((x) => x.id === id);
+      expect(c?.forbiddenText?.length, id).toBeGreaterThan(0);
+      const said = c?.messages.map((m) => m.content).join(" ") ?? "";
+      for (const text of c?.forbiddenText ?? []) expect(said, id).toContain(text);
+    }
   });
 
   it("use case ids unique across both datasets", () => {
