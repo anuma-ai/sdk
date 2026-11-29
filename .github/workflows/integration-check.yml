@@ -115,9 +115,19 @@ jobs:
           pattern: sdk-*
           path: /tmp/sdk-pack
 
+      - name: Mint a token for ai-memoryless-client
+        if: matrix.repo == 'ai-memoryless-client'
+        id: zeta-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ZETA_CI_READER_APP_ID }}
+          private-key: ${{ secrets.ZETA_CI_READER_PRIVATE_KEY }}
+          owner: zeta-chain
+          repositories: ai-memoryless-client
+
       - name: Clone ${{ matrix.repo }}
         env:
-          GH_TOKEN: ${{ matrix.repo == 'ai-memoryless-client' && secrets.PAT_TOKEN_ZETACHAIN || secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ matrix.repo == 'ai-memoryless-client' && steps.zeta-token.outputs.token || secrets.PAT_TOKEN }}
         run: |
           ORG=${{ matrix.repo == 'ai-memoryless-client' && 'zeta-chain' || 'anuma-ai' }}
           gh repo clone $ORG/${{ matrix.repo }} /tmp/${{ matrix.repo }}-pr -- --depth 1

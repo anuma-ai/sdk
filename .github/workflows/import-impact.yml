@@ -56,11 +56,21 @@ jobs:
           echo "files=$(echo "$FILES" | tr '\n' ',' | sed 's/,$//')" >> "$GITHUB_OUTPUT"
           echo "has_changes=$( [ -n "$FILES" ] && echo true || echo false )" >> "$GITHUB_OUTPUT"
 
+      - name: Mint a token for ai-memoryless-client
+        if: steps.changed.outputs.has_changes == 'true'
+        id: zeta-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ZETA_CI_READER_APP_ID }}
+          private-key: ${{ secrets.ZETA_CI_READER_PRIVATE_KEY }}
+          owner: zeta-chain
+          repositories: ai-memoryless-client
+
       - name: Clone consumer apps
         if: steps.changed.outputs.has_changes == 'true'
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-          GH_TOKEN_ZETACHAIN: ${{ secrets.PAT_TOKEN_ZETACHAIN }}
+          GH_TOKEN_ZETACHAIN: ${{ steps.zeta-token.outputs.token }}
         run: |
           for REPO in $REPOS; do
             gh repo clone anuma-ai/$REPO /tmp/$REPO -- --depth 1 &
