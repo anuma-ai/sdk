@@ -741,6 +741,8 @@ export {
 export {
   createDurableAutoExtractor,
   type DurableAutoExtractorOptions,
+  ExtractionError,
+  type ExtractionErrorCode,
   type ExtractionMessageSource,
   type ExtractionSourceMessage,
   type ExtractionSourceStatus,

@@ -44,6 +44,7 @@ Client paths are in `zeta-chain/ai-memoryless-client`.
 | Export | Status | Consumer / why it is dark |
 | --- | --- | --- |
 | `createDurableAutoExtractor` | client-mounted | `packages/hooks/src/autoExtract/index.ts` aliases this for shared `useAutoExtractionCore` on web and mobile; pending source IDs survive restarts. |
+| `ExtractionError` | dark | The class of every error the durable extractor creates and hands to `onError`. Exported for `instanceof`; the client reads `code`, `reason` and `httpStatus` structurally off that error for `memory_extraction_failed` (zeta-chain/ai-memoryless-client#13473), so nothing imports the class itself. |
 | `assembleMemoryContext` | client-mounted | `packages/hooks/src/memoryRecall/preRetrieve.ts`, shared web/mobile prompt assembly through `@anuma/sdk/memory/context`. |
 | `extractAndLinkEntitiesForMemoriesOp` | client-mounted | `packages/hooks/src/useTopicExtractionWorker.ts` — the background topic sweep (mobile mounts it from `app/(auth)/chat.tsx`). |
 | `createDecaySweeper` | client-mounted | `apps/web/hooks/useMemoryDecay.ts:51` and `apps/mobile/hooks/useMemoryDecay.ts:72`, both through `packages/hooks/src/useMemoryDecay.ts` (hosts: `MemoryDecayHost.tsx:21`, `app/(auth)/_layout.tsx:163`). |

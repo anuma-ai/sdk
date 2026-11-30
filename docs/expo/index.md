@@ -1288,6 +1288,18 @@ Re-exports [ExtractionCursorStore](../react/Internal/interfaces/ExtractionCursor
 
 ***
 
+### ExtractionError
+
+Re-exports [ExtractionError](../react/Internal/classes/ExtractionError.md)
+
+***
+
+### ExtractionErrorCode
+
+Re-exports [ExtractionErrorCode](../react/Internal/type-aliases/ExtractionErrorCode.md)
+
+***
+
 ### ExtractionFunnel
 
 Re-exports [ExtractionFunnel](../react/Internal/interfaces/ExtractionFunnel.md)

@@ -34,6 +34,7 @@ import { extractAndRetain } from "./autoExtract";
 import {
   createDurableAutoExtractor,
   type DurableAutoExtractorOptions,
+  type ExtractionError,
   type ExtractionSourceStatus,
 } from "./durableExtraction";
 import { retainWithPersistence } from "./retain";
@@ -389,6 +390,12 @@ describe("durable extraction outbox", () => {
       }
     });
   }
+  type OnError = NonNullable<DurableAutoExtractorOptions["onError"]>;
+  const reported = (onError: ReturnType<typeof vi.fn<OnError>>) =>
+    onError.mock.calls.map(([error]) => {
+      const { name, code, reason, httpStatus } = error as Partial<ExtractionError>;
+      return { name, code, reason, httpStatus };
+    });
   const storage = (): StorageOperationsContext => ({
     database: db,
     messagesCollection: db.get("history"),
@@ -647,11 +654,20 @@ describe("durable extraction outbox", () => {
       outcome: "extracted",
       failedCount: 1,
     });
-    const worker = createDurableAutoExtractor(options());
+    const onError = vi.fn<OnError>();
+    const worker = createDurableAutoExtractor({ ...options(), onError });
     worker.processTurn(messages.slice(0, 2), "conversation");
     await vi.waitFor(() => expect(extractAndRetain).toHaveBeenCalledTimes(2));
     const [job] = await db.get<ExtractionJob>(ExtractionJob.table).query().fetch();
     await vi.waitFor(() => expect(job._getRaw("message_ids")).toBe("[]"));
+    expect(reported(onError)).toEqual([
+      {
+        name: "ExtractionError",
+        code: "batch_incomplete",
+        reason: undefined,
+        httpStatus: undefined,
+      },
+    ]);
     worker.dispose();
   });
   it("does not learn a deleted conversation on resume", async () => {
@@ -706,6 +722,14 @@ describe("durable extraction outbox", () => {
         expect(String(onError.mock.calls[0][0].message)).toBe(
           "Source messages are locked; retained for retry (key_missing:v2=1)"
         );
+        expect(reported(onError)).toEqual([
+          {
+            name: "ExtractionError",
+            code: "sources_locked",
+            reason: undefined,
+            httpStatus: undefined,
+          },
+        ]);
         await new Promise((resolve) => setTimeout(resolve, 60));
         expect(onError).toHaveBeenCalledOnce();
         expect(extractAndRetain).not.toHaveBeenCalled();
@@ -1280,6 +1304,12 @@ describe("durable extraction outbox", () => {
     expect(onError.mock.calls.map(([error]) => String(error.message))).toContain(
       "Dropped 1 unresolvable source id(s) to unblock extraction"
     );
+    expect(reported(onError)).toContainEqual({
+      name: "ExtractionError",
+      code: "sources_dropped",
+      reason: "unresolvable",
+      httpStatus: undefined,
+    });
     worker.dispose();
   });
 
@@ -1436,6 +1466,12 @@ describe("durable extraction outbox", () => {
     expect(onError.mock.calls.map(([error]) => String(error.message))).toContain(
       "Dropped 1 source id(s) of an extraction batch refused by moderation"
     );
+    expect(reported(onError)).toContainEqual({
+      name: "ExtractionError",
+      code: "moderation_refused",
+      reason: undefined,
+      httpStatus: undefined,
+    });
     await settle();
     expect(extractAndRetain).toHaveBeenCalledTimes(4);
     worker.processTurn(messages.slice(0, 5), "conversation");
@@ -1449,9 +1485,20 @@ describe("durable extraction outbox", () => {
     vi.mocked(extractAndRetain).mockResolvedValue(
       failedExtraction({ reason: "http-terminal", httpStatus: 400 })
     );
-    const worker = createDurableAutoExtractor(options());
+    const onError = vi.fn<OnError>();
+    const worker = createDurableAutoExtractor({ ...options(), onError });
     worker.processTurn(messages.slice(0, 2), "conversation");
     await vi.waitFor(() => expect(extractAndRetain).toHaveBeenCalledOnce(), { timeout: 2000 });
+    await vi.waitFor(() =>
+      expect(reported(onError)).toEqual([
+        {
+          name: "ExtractionError",
+          code: "request_rejected",
+          reason: "http-terminal",
+          httpStatus: 400,
+        },
+      ])
+    );
     worker.processTurn(messages.slice(0, 3), "conversation");
     await settle();
     await settle();
@@ -1612,9 +1659,10 @@ describe("durable extraction outbox", () => {
     vi.mocked(extractAndRetain).mockResolvedValue(
       failedExtraction({ reason: "http-terminal", httpStatus: 402 })
     );
+    const onError = vi.fn<OnError>();
     for (let session = 1; session <= 4; session++) {
       nextSession();
-      const worker = createDurableAutoExtractor(options());
+      const worker = createDurableAutoExtractor({ ...options(), onError });
       if (session === 1) worker.processTurn(messages.slice(0, 2), "conversation");
       await vi.waitFor(() => expect(extractAndRetain).toHaveBeenCalledTimes(session), {
         timeout: 2000,
@@ -1626,14 +1674,21 @@ describe("durable extraction outbox", () => {
     const job = await jobRow();
     expect(JSON.parse(String(job._getRaw("message_ids")))).toEqual(["m0", "m1"]);
     expect(job._getRaw("failed_sessions") ?? null).toBeNull();
+    expect(reported(onError)).toContainEqual({
+      name: "ExtractionError",
+      code: "account_refused",
+      reason: undefined,
+      httpStatus: 402,
+    });
   });
 
   it("never counts transport failures toward abandoning a batch", async () => {
     await conversation();
     vi.mocked(extractAndRetain).mockResolvedValue(failedExtraction({ reason: "network" }));
+    const onError = vi.fn<OnError>();
     for (let session = 1; session <= 3; session++) {
       nextSession();
-      const worker = createDurableAutoExtractor(options());
+      const worker = createDurableAutoExtractor({ ...options(), onError });
       if (session === 1) worker.processTurn(messages.slice(0, 2), "conversation");
       await vi.waitFor(() => expect(extractAndRetain).toHaveBeenCalledTimes(3 * session), {
         timeout: 2000,
@@ -1644,14 +1699,40 @@ describe("durable extraction outbox", () => {
     const job = await jobRow();
     expect(JSON.parse(String(job._getRaw("message_ids")))).toEqual(["m0", "m1"]);
     expect(job._getRaw("failed_sessions") ?? null).toBeNull();
+    expect(reported(onError)).toContainEqual({
+      name: "ExtractionError",
+      code: "batch_incomplete",
+      reason: "network",
+      httpStatus: undefined,
+    });
+  });
+
+  it("reports the status of an HTTP failure that ran out of retries", async () => {
+    await conversation();
+    vi.mocked(extractAndRetain).mockResolvedValue(
+      failedExtraction({ reason: "http-retryable", httpStatus: 503 })
+    );
+    const onError = vi.fn<OnError>();
+    const worker = createDurableAutoExtractor({ ...options(), onError });
+    worker.processTurn(messages.slice(0, 2), "conversation");
+    await vi.waitFor(() =>
+      expect(reported(onError)).toContainEqual({
+        name: "ExtractionError",
+        code: "batch_incomplete",
+        reason: "http-retryable",
+        httpStatus: 503,
+      })
+    );
+    worker.dispose();
   });
 
   it("never counts a failed source read toward abandoning a batch", async () => {
     await conversation();
     vi.mocked(getMessageOp).mockRejectedValue(new BatchReadError());
+    const onError = vi.fn<OnError>();
     for (let session = 1; session <= 3; session++) {
       nextSession();
-      const worker = createDurableAutoExtractor(options());
+      const worker = createDurableAutoExtractor({ ...options(), onError });
       if (session === 1) worker.processTurn(messages.slice(0, 2), "conversation");
       await vi.waitFor(
         () =>
@@ -1666,6 +1747,13 @@ describe("durable extraction outbox", () => {
     const job = await jobRow();
     expect(JSON.parse(String(job._getRaw("message_ids")))).toEqual(["m0", "m1"]);
     expect(job._getRaw("watermark") ?? null).toBeNull();
+    expect(onError.mock.calls.every(([error]) => error instanceof BatchReadError)).toBe(true);
+    expect(reported(onError)).toContainEqual({
+      name: "Error",
+      code: undefined,
+      reason: undefined,
+      httpStatus: undefined,
+    });
   });
 
   it("counts a poison head once per session however many turns re-arm its retries", async () => {
