@@ -2081,6 +2081,166 @@ describe("vault chat backend", () => {
     );
     expect((await reader.getConversations()).map((c) => c.title)).toEqual(["From another tab"]);
   });
+
+  describe("searchChunks and unsent writes", () => {
+    async function withHeldWrites() {
+      const fake = await createChatStoreHarness();
+      let held = false;
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const store: ChatStore = {
+        ...fake.store,
+        putMany: async (writes) => {
+          if (held) await gate;
+          return fake.store.putMany(writes);
+        },
+      };
+      const { b } = backend({ ...fake, store });
+      await b.createConversation({ conversationId: "conv_1" });
+      await b.createMessage({
+        conversationId: "conv_1",
+        role: "user",
+        content: "alpha",
+        uniqueId: "msg_1",
+      });
+      await b.updateMessageEmbedding("msg_1", unit(1), "m");
+      await b.createConversation({ conversationId: "conv_2" });
+      await b.createMessage({
+        conversationId: "conv_2",
+        role: "user",
+        content: "beta",
+        uniqueId: "msg_2",
+      });
+      await b.flush();
+      held = true;
+      return { b, release };
+    }
+
+    const settled = (work: Promise<unknown>) =>
+      Promise.race([
+        work.then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50)),
+      ]);
+
+    it("does not wait for an unsent write that carries no vectors", async () => {
+      const { b, release } = await withHeldWrites();
+      await b.createMessage({
+        conversationId: "conv_2",
+        role: "user",
+        content: "gamma",
+        uniqueId: "msg_3",
+      });
+
+      const hits = await b.searchChunks(unit(1), { minSimilarity: 0.5 });
+
+      expect(hits.map((h) => h.message.uniqueId)).toEqual(["msg_1"]);
+      expect(b.status().pending).toBeGreaterThan(0);
+      release();
+    });
+
+    it("does not wait for unsent vectors in the excluded conversation", async () => {
+      const { b, release } = await withHeldWrites();
+      await b.updateMessageEmbedding("msg_2", unit(2), "m");
+
+      const hits = await b.searchChunks(unit(1), {
+        minSimilarity: 0.5,
+        excludeConversationId: "conv_2",
+      });
+
+      expect(hits.map((h) => h.message.uniqueId)).toEqual(["msg_1"]);
+      expect(b.status().pending).toBeGreaterThan(0);
+      release();
+    });
+
+    it("sends an unsent delete first", async () => {
+      const { b, release } = await withHeldWrites();
+      await b.deleteMessage("msg_1");
+
+      const search = b.searchChunks(unit(1), { minSimilarity: 0.5 });
+      expect(await settled(search)).toBe(false);
+      release();
+
+      expect(await search).toEqual([]);
+    });
+
+    it("waits for writes saved by an earlier session to load before deciding", async () => {
+      const fake = await createChatStoreHarness();
+      const storage = memoryStorage();
+      const seal = memoryCipher(await deriveMemoryKeyRing("0x" + "5b".repeat(65)));
+      const first = backend(fake, { outbox: { storage, seal, locks: memoryLocks() } }).b;
+      await first.createConversation({ conversationId: "conv_1" });
+      await first.createMessage({
+        conversationId: "conv_1",
+        role: "user",
+        content: "alpha",
+        uniqueId: "msg_1",
+      });
+      await first.flush();
+      fake.fail({ op: "putMany", error: new TypeError("offline"), sticky: true });
+      await first.updateMessageEmbedding("msg_1", unit(1), "m");
+      await first.flush();
+      first.close();
+      fake.heal();
+
+      const reloaded = backend(fake, { outbox: { storage, seal, locks: memoryLocks() } }).b;
+      const hits = await reloaded.searchChunks(unit(1), { minSimilarity: 0.5 });
+
+      expect(hits.map((h) => h.message.uniqueId)).toEqual(["msg_1"]);
+    });
+
+    it("returns the edited text when the edit lands while the search is in the air", async () => {
+      const fake = await createChatStoreHarness();
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const store: ChatStore = {
+        ...fake.store,
+        search: async (vector, search) => {
+          const hits = await fake.store.search(vector, search);
+          await gate;
+          return hits;
+        },
+      };
+      const { b } = backend({ ...fake, store });
+      await b.createConversation({ conversationId: "conv_1" });
+      await b.createMessage({
+        conversationId: "conv_1",
+        role: "user",
+        content: "alpha",
+        uniqueId: "msg_1",
+      });
+      await b.updateMessageEmbedding("msg_1", unit(1), "m");
+      await b.flush();
+
+      const search = b.searchChunks(unit(1), { minSimilarity: 0.5 });
+      await vi.waitFor(() => expect(fake.calls).toContain("search"));
+      await b.upsertMessage({
+        conversationId: "conv_1",
+        role: "user",
+        content: "omega",
+        uniqueId: "msg_1",
+      });
+      await b.flush();
+      expect(b.status().pending).toBe(0);
+      release();
+
+      expect((await search).map((h) => h.message.content)).toEqual(["omega"]);
+    });
+
+    it("sends unsent vectors first when they could match", async () => {
+      const { b, release } = await withHeldWrites();
+      await b.updateMessageEmbedding("msg_2", unit(2), "m");
+
+      const search = b.searchChunks(unit(2), { minSimilarity: 0.5 });
+      expect(await settled(search)).toBe(false);
+      release();
+
+      expect((await search).map((h) => h.message.uniqueId)).toEqual(["msg_2"]);
+    });
+  });
 });
 
 describe.skipIf(conformance)("keyword search over vault", () => {

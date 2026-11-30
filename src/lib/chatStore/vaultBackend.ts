@@ -710,6 +710,12 @@ export function createVaultChatBackend(options: VaultChatBackendOptions): VaultC
 
   const flush = (): Promise<void> => (Date.now() < heldUntil ? Promise.resolve() : startFlush());
 
+  const unsentWritesAffectSearch = (excludeConversationId?: string) =>
+    [...pending.values(), ...inflight.values()].some(
+      (patch) =>
+        (patch.delete || patch.embeddings?.length) && patch.conversationId !== excludeConversationId
+    );
+
   const fileScans = new Set<Map<string, ChatSnapshot>>();
 
   const hasFiles = (record: ChatRecord) =>
@@ -1582,8 +1588,8 @@ export function createVaultChatBackend(options: VaultChatBackendOptions): VaultC
       const { limit = 10, minSimilarity = 0.5, conversationId, excludeConversationId } = search;
       const vector = acceptedVector(queryVector);
       if (!vector) return [];
-      await flush();
       const store = await remote();
+      if (unsentWritesAffectSearch(excludeConversationId)) await flush();
       const searchCap = 50;
       let requested = Math.min(searchCap, limit);
       for (;;) {
@@ -1598,7 +1604,10 @@ export function createVaultChatBackend(options: VaultChatBackendOptions): VaultC
         let droppedByLocalState = false;
         for (const hit of hits) {
           if (hit.score < minSimilarity) continue;
-          const local = withLocalChanges(hit.record);
+          const known = confirmed.get(key(hit.record.kind, hit.record.id));
+          const local = withLocalChanges(
+            known && known.version >= hit.version ? known.record : hit.record
+          );
           if (
             !local ||
             local.isDeleted ||
