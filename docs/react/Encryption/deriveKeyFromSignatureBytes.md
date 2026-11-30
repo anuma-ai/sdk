@@ -2,7 +2,7 @@
 
 > **deriveKeyFromSignatureBytes**(`signature`: `Uint8Array`): `Promise`<`string`>
 
-Defined in: [src/react/useEncryption.ts:373](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#373)
+Defined in: [src/react/useEncryption.ts:394](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#394)
 
 Derives the bytes-native AES key from a raw signature.
 

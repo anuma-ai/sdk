@@ -75,6 +75,17 @@ describe("bytes-in crypto variants", () => {
     await expect(encryptDataBytes(PLAIN, "7xKXtg2CW87d")).rejects.toThrow(/Invalid wallet address/);
   });
 
+  it("accepts only base58 that decodes to a 32-byte Solana public key", async () => {
+    const systemProgram = "1".repeat(32);
+    await requestEncryptionKey(systemProgram, async () => `0x${"cd".repeat(64)}`);
+    await expect(encryptDataBytes(PLAIN, systemProgram)).resolves.toBeInstanceOf(Uint8Array);
+
+    await expect(encryptDataBytes(PLAIN, "1".repeat(33))).rejects.toThrow(/Invalid wallet address/);
+    await expect(
+      encryptDataBytes(PLAIN, "abcdef123456789abcdef123456789abcdef1234")
+    ).rejects.toThrow(/Invalid wallet address/);
+  });
+
   it("throws on garbage/empty ciphertext rather than returning a wrong result", async () => {
     await expect(decryptDataBytesFromBytes(new Uint8Array(0), ADDRESS)).rejects.toThrow();
     await expect(

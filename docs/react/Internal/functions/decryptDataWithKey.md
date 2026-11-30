@@ -2,7 +2,7 @@
 
 > **decryptDataWithKey**(`encryptedHex`: `string`, `key`: `CryptoKey`): `Promise`<`string`>
 
-Defined in: [src/react/useEncryption.ts:774](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#774)
+Defined in: [src/react/useEncryption.ts:795](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#795)
 
 **`Internal`**
 

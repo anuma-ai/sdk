@@ -2,7 +2,7 @@
 
 > **SignMessageFn** = (`message`: `string`, `options?`: [`SignMessageOptions`](../interfaces/SignMessageOptions.md)) => `Promise`<`string`>
 
-Defined in: [src/react/useEncryption.ts:867](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#867)
+Defined in: [src/react/useEncryption.ts:888](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#888)
 
 Type for the signMessage function that client must provide.
 This is typically from Privy's useSignMessage hook.

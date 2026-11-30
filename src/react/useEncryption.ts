@@ -299,10 +299,31 @@ const SHARED_TEXT_ENCODER = new TextEncoder();
 const SHARED_TEXT_DECODER = new TextDecoder();
 
 const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
-const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const SOLANA_PUBLIC_KEY_BYTES = 32;
+
+function base58ByteLength(text: string): number | null {
+  let value = BigInt(0);
+  for (const char of text) {
+    const digit = BASE58_ALPHABET.indexOf(char);
+    if (digit < 0) return null;
+    value = value * BigInt(58) + BigInt(digit);
+  }
+  let length = text.length - text.replace(/^1+/, "").length;
+  for (; value > BigInt(0); value >>= BigInt(8)) length++;
+  return length;
+}
+
+function isSolanaAddress(address: string): boolean {
+  return (
+    address.length >= 32 &&
+    address.length <= 44 &&
+    base58ByteLength(address) === SOLANA_PUBLIC_KEY_BYTES
+  );
+}
 
 function assertWalletAddress(address: string): void {
-  if (!EVM_ADDRESS.test(address) && !SOLANA_ADDRESS.test(address)) {
+  if (!EVM_ADDRESS.test(address) && !isSolanaAddress(address)) {
     throw new Error(
       `Invalid wallet address: ${address}. Expected an EVM address (0x + 40 hex characters) or a base58 Solana address.`
     );
