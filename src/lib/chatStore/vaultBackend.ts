@@ -1604,9 +1604,9 @@ export function createVaultChatBackend(options: VaultChatBackendOptions): VaultC
         let droppedByLocalState = false;
         for (const hit of hits) {
           if (hit.score < minSimilarity) continue;
-          const known = confirmed.get(key(hit.record.kind, hit.record.id))?.record;
+          const known = confirmed.get(key(hit.record.kind, hit.record.id));
           const local = withLocalChanges(
-            known && known.updatedAt >= hit.record.updatedAt ? known : hit.record
+            known && known.version >= hit.version ? known.record : hit.record
           );
           if (
             !local ||
