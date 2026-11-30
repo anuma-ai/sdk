@@ -1707,6 +1707,25 @@ describe("durable extraction outbox", () => {
     });
   });
 
+  it("reports the status of an HTTP failure that ran out of retries", async () => {
+    await conversation();
+    vi.mocked(extractAndRetain).mockResolvedValue(
+      failedExtraction({ reason: "http-retryable", httpStatus: 503 })
+    );
+    const onError = vi.fn<OnError>();
+    const worker = createDurableAutoExtractor({ ...options(), onError });
+    worker.processTurn(messages.slice(0, 2), "conversation");
+    await vi.waitFor(() =>
+      expect(reported(onError)).toContainEqual({
+        name: "ExtractionError",
+        code: "batch_incomplete",
+        reason: "http-retryable",
+        httpStatus: 503,
+      })
+    );
+    worker.dispose();
+  });
+
   it("never counts a failed source read toward abandoning a batch", async () => {
     await conversation();
     vi.mocked(getMessageOp).mockRejectedValue(new BatchReadError());

@@ -211,7 +211,7 @@ function batchError(result: TurnCompleteEvent): Error {
       status
     );
   }
-  const detail = { reason: failure?.reason };
+  const detail = { reason: failure?.reason, httpStatus: failure?.httpStatus };
   if (
     result.failedCount > 0 ||
     (failure !== undefined && CONTENT_FAILURE_REASONS.has(failure.reason))
