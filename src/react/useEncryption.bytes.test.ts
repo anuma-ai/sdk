@@ -57,6 +57,24 @@ describe("bytes-in crypto variants", () => {
     await expect(encryptDataBytes(PLAIN, "0x123")).rejects.toThrow();
   });
 
+  it("keys a Solana wallet from its 64-byte ed25519 signature and round-trips under it", async () => {
+    const solana = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+    const ed25519Signature = async (): Promise<string> => `0x${"ab".repeat(64)}`;
+    await requestEncryptionKey(solana, ed25519Signature);
+
+    const encrypted = await encryptDataBytes(PLAIN, solana);
+    const decrypted = await decryptDataBytesFromBytes(encrypted, solana);
+    expect(Array.from(decrypted)).toEqual(Array.from(PLAIN));
+    await expect(decryptDataBytesFromBytes(encrypted, ADDRESS)).rejects.toThrow();
+  });
+
+  it("rejects a Solana-looking address with characters outside base58", async () => {
+    await expect(
+      encryptDataBytes(PLAIN, "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJos0AsU")
+    ).rejects.toThrow(/Invalid wallet address/);
+    await expect(encryptDataBytes(PLAIN, "7xKXtg2CW87d")).rejects.toThrow(/Invalid wallet address/);
+  });
+
   it("throws on garbage/empty ciphertext rather than returning a wrong result", async () => {
     await expect(decryptDataBytesFromBytes(new Uint8Array(0), ADDRESS)).rejects.toThrow();
     await expect(

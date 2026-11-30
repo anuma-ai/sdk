@@ -298,8 +298,15 @@ function bytesToHex(bytes: Uint8Array): string {
 const SHARED_TEXT_ENCODER = new TextEncoder();
 const SHARED_TEXT_DECODER = new TextDecoder();
 
-function isValidWalletAddress(address: string): boolean {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
+const EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+function assertWalletAddress(address: string): void {
+  if (!EVM_ADDRESS.test(address) && !SOLANA_ADDRESS.test(address)) {
+    throw new Error(
+      `Invalid wallet address: ${address}. Expected an EVM address (0x + 40 hex characters) or a base58 Solana address.`
+    );
+  }
 }
 
 const AES_GCM_V3_INFO = "anuma-sdk-aes-gcm-v3";
@@ -518,11 +525,7 @@ export async function encryptData(
   plaintext: string | Uint8Array,
   address: string
 ): Promise<string> {
-  if (!isValidWalletAddress(address)) {
-    throw new Error(
-      `Invalid wallet address: ${address}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(address);
 
   const key = await getEncryptionKey(address);
   return encryptDataWithKey(plaintext, key);
@@ -544,11 +547,7 @@ export async function encryptDataBytes(
   plaintext: Uint8Array,
   address: string
 ): Promise<Uint8Array> {
-  if (!isValidWalletAddress(address)) {
-    throw new Error(
-      `Invalid wallet address: ${address}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(address);
 
   const key = await getEncryptionKey(address);
   return encryptBytesWithKey(plaintext, key);
@@ -685,11 +684,7 @@ export function seedEncryptionKeys(
   address: string,
   keys: { legacy?: string; current?: string }
 ): void {
-  if (!isValidWalletAddress(address)) {
-    throw new Error(
-      `Invalid wallet address: ${address}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(address);
   if (!keys.legacy && !keys.current) {
     throw new Error("seedEncryptionKeys: at least one of legacy or current is required");
   }
@@ -817,11 +812,7 @@ export async function encryptDataBatch(
   values: (string | Uint8Array)[],
   address: string
 ): Promise<string[]> {
-  if (!isValidWalletAddress(address)) {
-    throw new Error(
-      `Invalid wallet address: ${address}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(address);
 
   const key = await getEncryptionKey(address);
 
@@ -913,11 +904,7 @@ export async function requestEncryptionKey(
   embeddedWalletSigner?: EmbeddedWalletSignerFn,
   options?: RequestEncryptionKeyOptions
 ): Promise<boolean> {
-  if (!isValidWalletAddress(walletAddress)) {
-    throw new Error(
-      `Invalid wallet address: ${walletAddress}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(walletAddress);
 
   if (
     !options?.force &&
@@ -1044,11 +1031,7 @@ export async function refreshEncryptionKeyIfMatches(
   signMessage: SignMessageFn,
   embeddedWalletSigner?: EmbeddedWalletSignerFn
 ): Promise<boolean> {
-  if (!isValidWalletAddress(walletAddress)) {
-    throw new Error(
-      `Invalid wallet address: ${walletAddress}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(walletAddress);
 
   const parsed = parsePrefixedCiphertext(probeCiphertext);
   if (!parsed) {
@@ -1362,11 +1345,7 @@ export async function requestKeyPair(
   signMessage: SignMessageFn,
   embeddedWalletSigner?: EmbeddedWalletSignerFn
 ): Promise<void> {
-  if (!isValidWalletAddress(walletAddress)) {
-    throw new Error(
-      `Invalid wallet address: ${walletAddress}. Address must start with 0x and be 42 characters (0x + 40 hex characters).`
-    );
-  }
+  assertWalletAddress(walletAddress);
 
   const existingKeyPair = getStoredKeyPair(walletAddress);
   if (existingKeyPair) {

@@ -2,7 +2,7 @@
 
 > **seedEncryptionKeys**(`address`: `string`, `keys`: `object`): `void`
 
-Defined in: [src/react/useEncryption.ts:684](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#684)
+Defined in: [src/react/useEncryption.ts:683](https://github.com/anuma-ai/sdk/blob/main/src/react/useEncryption.ts#683)
 
 Seed (or merge) raw key hex into the in-memory store without signing.
 
