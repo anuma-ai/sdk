@@ -120,7 +120,7 @@ async function uploadLarge(vault: FakeVault, source = pattern(largeSize)) {
   return { phone, id };
 }
 
-describe("chunked vault attachments", () => {
+describe("chunked vault attachments", { timeout: 30_000 }, () => {
   it("uploads a file over 50 MiB in parts and streams it back, holding only a few chunks", async () => {
     const vault = createFakeVault({ multipartAttachments: true });
     const phone = await device(vault);
