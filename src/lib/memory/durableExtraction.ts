@@ -134,18 +134,49 @@ function defaultBatchTimeoutMs(extract: DurableAutoExtractorOptions["extract"]):
   return extraction + RETAIN_BUDGET_MS;
 }
 
+/** Stable grouping key for an error the durable extractor reports through `onError`. */
+export type ExtractionErrorCode =
+  | "request_rejected"
+  | "account_refused"
+  | "batch_incomplete"
+  | "moderation_refused"
+  | "sources_locked"
+  | "sources_unavailable"
+  | "sources_dropped"
+  | "batch_abandoned"
+  | "boundary_unresolved"
+  | "session_disposed";
+
+/** An error the durable extractor created itself; errors thrown by storage or the network reach `onError` unchanged. */
+export class ExtractionError extends Error {
+  override readonly name = "ExtractionError";
+  readonly reason?: string;
+  readonly httpStatus?: number;
+
+  constructor(
+    message: string,
+    readonly code: ExtractionErrorCode,
+    detail: { reason?: string; httpStatus?: number } = {}
+  ) {
+    super(message);
+    if (detail.reason !== undefined) this.reason = detail.reason;
+    if (detail.httpStatus !== undefined) this.httpStatus = detail.httpStatus;
+  }
+}
+
 /**
  * A failure that points at the batch itself and counts toward abandoning it:
  * a content-shaped give-up or a retain failure (`terminal: false`, retried up
  * to MAX_ATTEMPTS this session), or a request-shaped HTTP rejection
  * (`terminal: true`, not retried this session).
  */
-class BatchFailureError extends Error {
+class BatchFailureError extends ExtractionError {
   constructor(
     message: string,
-    readonly terminal: boolean
+    readonly terminal: boolean,
+    detail: { reason?: string; httpStatus?: number } = {}
   ) {
-    super(message);
+    super(message, terminal ? "request_rejected" : "batch_incomplete", detail);
   }
 }
 
@@ -155,7 +186,11 @@ class BatchFailureError extends Error {
  * the conversation. A refused batch of several turns is re-extracted turn by
  * turn so only the refused turns are dropped; a refused single turn is
  * abandoned on the first refusal. */
-class FlaggedBatchError extends Error {}
+class FlaggedBatchError extends ExtractionError {
+  constructor(message: string) {
+    super(message, "moderation_refused");
+  }
+}
 
 function extracted(result: TurnCompleteEvent): boolean {
   return result.failedCount === 0 && result.outcome !== "empty-after-retry";
@@ -168,31 +203,42 @@ function batchError(result: TurnCompleteEvent): Error {
     if (status !== undefined && REQUEST_REJECTED_STATUSES.has(status))
       return new BatchFailureError(
         `Extraction rejected the batch (HTTP ${status}); not retried this session`,
-        true
+        true,
+        { reason: failure.reason, httpStatus: status }
       );
     return new AccountFailureError(
-      `Extraction refused for the account (HTTP ${status ?? "unknown"}); retried next session`
+      `Extraction refused for the account (HTTP ${status ?? "unknown"}); retried next session`,
+      status
     );
   }
+  const detail = { reason: failure?.reason };
   if (
     result.failedCount > 0 ||
     (failure !== undefined && CONTENT_FAILURE_REASONS.has(failure.reason))
   )
-    return new BatchFailureError("Extraction batch incomplete; retained for retry", false);
-  return new Error("Extraction batch incomplete; retained for retry");
+    return new BatchFailureError("Extraction batch incomplete; retained for retry", false, detail);
+  return new ExtractionError(
+    "Extraction batch incomplete; retained for retry",
+    "batch_incomplete",
+    detail
+  );
 }
 
 /** An account-level rejection (401/402/403 and other non-request statuses):
  * the batch is skipped for the rest of this session and not counted, so a
  * later session — after a top-up or re-login — extracts it. */
-class AccountFailureError extends Error {}
+class AccountFailureError extends ExtractionError {
+  constructor(message: string, httpStatus?: number) {
+    super(message, "account_refused", { httpStatus });
+  }
+}
 
 /** Sources whose content did not decrypt. `persistentIds` are the ones the
  * store reported as undecryptable for good (`auth_mismatch`,
  * `invalid_payload`). `key_missing` is also what a session whose key is not
  * loaded yet reports, so it is never counted, and neither is ciphertext read
  * with no key at all. */
-class LockedSourcesError extends Error {
+class LockedSourcesError extends ExtractionError {
   constructor(
     readonly persistentIds: string[],
     locked: LoadedMessage[]
@@ -204,7 +250,7 @@ class LockedSourcesError extends Error {
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     const summary = [...counts].map(([key, count]) => `${key}=${count}`).join(", ");
-    super(`Source messages are locked; retained for retry (${summary})`);
+    super(`Source messages are locked; retained for retry (${summary})`, "sources_locked");
   }
 
   get awaitingKey(): boolean {
@@ -346,7 +392,14 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
         call,
         new Promise<never>((_resolve, reject) => {
           timeout = setTimeout(
-            () => reject(new Error("Message source did not answer in time")),
+            () =>
+              reject(
+                new ExtractionError(
+                  "Message source did not answer in time",
+                  "sources_unavailable",
+                  { reason: "timeout" }
+                )
+              ),
             options.sourceTimeoutMs ?? 30_000
           );
         }),
@@ -414,7 +467,7 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     jobScope: string,
     jobFolderId: string | null
   ): Promise<TurnCompleteEvent | null> {
-    if (disposed) throw new Error("Extraction session was disposed");
+    if (disposed) throw new ExtractionError("Extraction session was disposed", "session_disposed");
     let watchdog: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
     const controller = new AbortController();
@@ -457,7 +510,14 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
         }),
         new Promise<never>((_resolve, reject) => {
           watchdog = setTimeout(
-            () => reject(new Error("Extraction did not settle in time; retained for retry")),
+            () =>
+              reject(
+                new ExtractionError(
+                  "Extraction did not settle in time; retained for retry",
+                  "batch_incomplete",
+                  { reason: "timeout" }
+                )
+              ),
             options.batchTimeoutMs ?? defaultBatchTimeoutMs(options.extract)
           );
         }),
@@ -574,8 +634,10 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
       sessionFailures.delete(job.id);
       skippedThisSession.delete(job.id);
       reportError(
-        new Error(
-          `Dropped ${dropped.size} source id(s) that stayed locked for ${failures} sessions to unblock extraction`
+        new ExtractionError(
+          `Dropped ${dropped.size} source id(s) that stayed locked for ${failures} sessions to unblock extraction`,
+          "sources_dropped",
+          { reason: "locked" }
         ),
         conversationId
       );
@@ -583,8 +645,9 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
     }
     await acknowledge(job, ids, loaded, true);
     reportError(
-      new Error(
-        `Abandoned an extraction batch of ${ids.length} source id(s) after it failed in ${failures} sessions`
+      new ExtractionError(
+        `Abandoned an extraction batch of ${ids.length} source id(s) after it failed in ${failures} sessions`,
+        "batch_abandoned"
       ),
       conversationId
     );
@@ -665,7 +728,10 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
           const missing = ids.filter((_id, index) => loaded[index] === null);
           if (missing.length) {
             if (attempted < MAX_ATTEMPTS - 1)
-              throw new Error("Source messages not yet available; retained for retry");
+              throw new ExtractionError(
+                "Source messages not yet available; retained for retry",
+                "sources_unavailable"
+              );
             const dropped = new Set(missing);
             await writeJob(job, () =>
               job.update((r) =>
@@ -678,8 +744,10 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
             attempts.delete(job.id);
             scheduleAfterSuccess = true;
             reportError(
-              new Error(
-                `Dropped ${missing.length} unresolvable source id(s) to unblock extraction`
+              new ExtractionError(
+                `Dropped ${missing.length} unresolvable source id(s) to unblock extraction`,
+                "sources_dropped",
+                { reason: "unresolvable" }
               ),
               conversationId
             );
@@ -700,7 +768,11 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
             attempts.delete(job.id);
             scheduleAfterSuccess = true;
             reportError(
-              new Error(`Dropped ${foreign.size} source id(s) from another conversation`),
+              new ExtractionError(
+                `Dropped ${foreign.size} source id(s) from another conversation`,
+                "sources_dropped",
+                { reason: "foreign" }
+              ),
               conversationId
             );
             continue;
@@ -736,7 +808,8 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
               jobScope,
               jobFolderId
             );
-            if (disposed) throw new Error("Extraction session was disposed");
+            if (disposed)
+              throw new ExtractionError("Extraction session was disposed", "session_disposed");
             if (result) options.onTurnComplete?.(result);
             return result;
           };
@@ -758,8 +831,9 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
               }
               if (flaggedIds.size)
                 reportError(
-                  new Error(
-                    `Dropped ${flaggedIds.size} source id(s) of an extraction batch refused by moderation`
+                  new ExtractionError(
+                    `Dropped ${flaggedIds.size} source id(s) of an extraction batch refused by moderation`,
+                    "moderation_refused"
                   ),
                   conversationId
                 );
@@ -921,7 +995,10 @@ export function createDurableAutoExtractor(options: DurableAutoExtractorOptions)
               )
             ) {
               reportError(
-                new Error("Extraction boundary unresolved; skipped rather than re-observing"),
+                new ExtractionError(
+                  "Extraction boundary unresolved; skipped rather than re-observing",
+                  "boundary_unresolved"
+                ),
                 conversationId
               );
               return;
