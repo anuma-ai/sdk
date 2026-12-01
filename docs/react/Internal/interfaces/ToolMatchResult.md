@@ -1,6 +1,6 @@
 # ToolMatchResult
 
-Defined in: [src/lib/tools/serverTools.ts:802](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#802)
+Defined in: [src/lib/tools/serverTools.ts:828](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#828)
 
 Result of tool matching with similarity score
 
@@ -10,7 +10,7 @@ Result of tool matching with similarity score
 
 > **similarity**: `number`
 
-Defined in: [src/lib/tools/serverTools.ts:804](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#804)
+Defined in: [src/lib/tools/serverTools.ts:830](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#830)
 
 ***
 
@@ -18,4 +18,4 @@ Defined in: [src/lib/tools/serverTools.ts:804](https://github.com/anuma-ai/sdk/b
 
 > **tool**: [`ServerTool`](ServerTool.md)
 
-Defined in: [src/lib/tools/serverTools.ts:803](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#803)
+Defined in: [src/lib/tools/serverTools.ts:829](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#829)

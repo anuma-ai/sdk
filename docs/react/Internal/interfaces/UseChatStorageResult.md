@@ -1,6 +1,6 @@
 # UseChatStorageResult
 
-Defined in: [src/react/useChatStorage.ts:795](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#795)
+Defined in: [src/react/useChatStorage.ts:796](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#796)
 
 Result returned by useChatStorage hook (React version)
 
@@ -16,7 +16,7 @@ Extends base result with React-specific sendMessage signature.
 
 > **clearQueue**: () => `void`
 
-Defined in: [src/react/useChatStorage.ts:983](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#983)
+Defined in: [src/react/useChatStorage.ts:984](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#984)
 
 Clear all queued operations for the current wallet.
 Discards pending operations without writing them.
@@ -31,7 +31,7 @@ Discards pending operations without writing them.
 
 > **conversationId**: `string` | `null`
 
-Defined in: [src/lib/db/chat/types.ts:1115](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1115)
+Defined in: [src/lib/db/chat/types.ts:1122](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1122)
 
 **Inherited from**
 
@@ -43,7 +43,7 @@ Defined in: [src/lib/db/chat/types.ts:1115](https://github.com/anuma-ai/sdk/blob
 
 > **createConversation**: (`options?`: [`CreateConversationOptions`](CreateConversationOptions.md)) => `Promise`<[`StoredConversation`](StoredConversation.md)>
 
-Defined in: [src/lib/db/chat/types.ts:1117](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1117)
+Defined in: [src/lib/db/chat/types.ts:1124](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1124)
 
 **Parameters**
 
@@ -84,7 +84,7 @@ Defined in: [src/lib/db/chat/types.ts:1117](https://github.com/anuma-ai/sdk/blob
 
 > **createMemoryEngineTool**: (`searchOptions?`: `Partial`<[`MemoryEngineSearchOptions`](MemoryEngineSearchOptions.md)>) => `ToolConfig`
 
-Defined in: [src/react/useChatStorage.ts:849](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#849)
+Defined in: [src/react/useChatStorage.ts:850](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#850)
 
 Create a memory engine tool for LLM to search past conversations.
 The tool is pre-configured with the hook's storage context and auth.
@@ -142,7 +142,7 @@ await sendMessage({
 
 > **createMemoryVaultSearchTool**: (`searchOptions?`: [`MemoryVaultSearchOptions`](MemoryVaultSearchOptions.md)) => `ToolConfig`
 
-Defined in: [src/react/useChatStorage.ts:877](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#877)
+Defined in: [src/react/useChatStorage.ts:878](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#878)
 
 Create a memory vault search tool for LLM to search vault memories
 using semantic similarity. Pre-configured with vault context, auth, and
@@ -191,7 +191,7 @@ A ToolConfig that can be passed to sendMessage's clientTools
 
 > **createMemoryVaultTool**: (`options?`: [`MemoryVaultToolOptions`](MemoryVaultToolOptions.md)) => `ToolConfig`
 
-Defined in: [src/react/useChatStorage.ts:858](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#858)
+Defined in: [src/react/useChatStorage.ts:859](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#859)
 
 Create a memory vault tool for LLM to save/update persistent memories.
 The tool is pre-configured with the hook's vault context and encryption.
@@ -239,7 +239,7 @@ A ToolConfig that can be passed to sendMessage's clientTools
 
 > **createRecallTool**: (`toolOptions?`: [`RecallToolOptions`](RecallToolOptions.md), `callbacks?`: [`RecallToolCallbacks`](RecallToolCallbacks.md)) => `ToolConfig`
 
-Defined in: [src/react/useChatStorage.ts:885](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#885)
+Defined in: [src/react/useChatStorage.ts:886](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#886)
 
 Create the unified recall\_memory tool — single LLM-facing tool that
 fuses vault facts and conversation chunks via `recall()`. Prefer
@@ -293,7 +293,7 @@ separately; the LLM no longer has to route between two surfaces.
 
 > **createVaultMemory**: (`content`: `string`, `scope?`: `string`) => `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)>
 
-Defined in: [src/react/useChatStorage.ts:953](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#953)
+Defined in: [src/react/useChatStorage.ts:954](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#954)
 
 Create a new vault memory with the given content.
 
@@ -355,7 +355,7 @@ Optional scope (defaults to "private")
 
 > **deleteConversation**: (`id`: `string`) => `Promise`<`boolean`>
 
-Defined in: [src/lib/db/chat/types.ts:1122](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1122)
+Defined in: [src/lib/db/chat/types.ts:1129](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1129)
 
 **Parameters**
 
@@ -396,7 +396,7 @@ Defined in: [src/lib/db/chat/types.ts:1122](https://github.com/anuma-ai/sdk/blob
 
 > **deleteVaultMemory**: (`id`: `string`) => `Promise`<`boolean`>
 
-Defined in: [src/react/useChatStorage.ts:970](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#970)
+Defined in: [src/react/useChatStorage.ts:971](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#971)
 
 Delete a vault memory by its ID (soft delete).
 
@@ -437,7 +437,7 @@ true if the memory was found and deleted
 
 > **deliverInbox**: () => `Promise`<[`InboxDeliveryResult`](../type-aliases/InboxDeliveryResult.md)\[]>
 
-Defined in: [src/react/useChatStorage.ts:997](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#997)
+Defined in: [src/react/useChatStorage.ts:998](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#998)
 
 Register the inbox public key, then store and remove every answer portal sealed into the inbox.
 
@@ -451,7 +451,7 @@ Register the inbox public key, then store and remove every answer portal sealed 
 
 > **flushQueue**: () => `Promise`<[`FlushResult`](FlushResult.md)>
 
-Defined in: [src/react/useChatStorage.ts:977](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#977)
+Defined in: [src/react/useChatStorage.ts:978](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#978)
 
 Manually flush all queued operations for the current wallet.
 Operations are encrypted and written to the database.
@@ -467,7 +467,7 @@ Requires the encryption key to be available.
 
 > **getActiveStreams**: (`conversationId?`: `string`) => `Promise`<[`ActiveStream`](../type-aliases/ActiveStream.md)\[]>
 
-Defined in: [src/react/useChatStorage.ts:991](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#991)
+Defined in: [src/react/useChatStorage.ts:992](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#992)
 
 The caller's generations still running on the portal, optionally for one conversation.
 
@@ -506,7 +506,7 @@ The caller's generations still running on the portal, optionally for one convers
 
 > **getAllFiles**: (`options?`: `object`) => `Promise`<[`StoredFileWithContext`](StoredFileWithContext.md)\[]>
 
-Defined in: [src/react/useChatStorage.ts:829](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#829)
+Defined in: [src/react/useChatStorage.ts:830](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#830)
 
 Get all files from all conversations, sorted by creation date (newest first).
 Returns files with conversation context for building file browser UIs.
@@ -570,7 +570,7 @@ Returns files with conversation context for building file browser UIs.
 
 > **getConversation**: (`id`: `string`) => `Promise`<[`StoredConversation`](StoredConversation.md) | `null`>
 
-Defined in: [src/lib/db/chat/types.ts:1118](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1118)
+Defined in: [src/lib/db/chat/types.ts:1125](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1125)
 
 **Parameters**
 
@@ -611,7 +611,7 @@ Defined in: [src/lib/db/chat/types.ts:1118](https://github.com/anuma-ai/sdk/blob
 
 > **getConversations**: () => `Promise`<[`StoredConversation`](StoredConversation.md)\[]>
 
-Defined in: [src/lib/db/chat/types.ts:1119](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1119)
+Defined in: [src/lib/db/chat/types.ts:1126](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1126)
 
 **Returns**
 
@@ -627,7 +627,7 @@ Defined in: [src/lib/db/chat/types.ts:1119](https://github.com/anuma-ai/sdk/blob
 
 > **getMessageCount**: (`conversationId`: `string`) => `Promise`<`number`>
 
-Defined in: [src/lib/db/chat/types.ts:1135](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1135)
+Defined in: [src/lib/db/chat/types.ts:1142](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1142)
 
 Total message count for a conversation.
 
@@ -670,7 +670,7 @@ Total message count for a conversation.
 
 > **getMessages**: (`conversationId`: `string`) => `Promise`<[`StoredMessage`](StoredMessage.md)\[]>
 
-Defined in: [src/lib/db/chat/types.ts:1123](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1123)
+Defined in: [src/lib/db/chat/types.ts:1130](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1130)
 
 **Parameters**
 
@@ -711,7 +711,7 @@ Defined in: [src/lib/db/chat/types.ts:1123](https://github.com/anuma-ai/sdk/blob
 
 > **getMessageSkeletons**: (`conversationId`: `string`) => `Promise`<[`MessageSkeleton`](MessageSkeleton.md)\[]>
 
-Defined in: [src/lib/db/chat/types.ts:1133](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1133)
+Defined in: [src/lib/db/chat/types.ts:1140](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1140)
 
 Whole-thread branch-tree skeleton — no field decryption.
 
@@ -754,7 +754,7 @@ Whole-thread branch-tree skeleton — no field decryption.
 
 > **getMessagesPage**: (`conversationId`: `string`, `options`: [`GetMessagesPageOptions`](GetMessagesPageOptions.md)) => `Promise`<[`StoredMessage`](StoredMessage.md)\[]>
 
-Defined in: [src/lib/db/chat/types.ts:1128](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1128)
+Defined in: [src/lib/db/chat/types.ts:1135](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1135)
 
 Paginated display read: the newest `limit` messages (optionally below
 `beforeMessageId`), ascending, with embedding columns skipped.
@@ -810,7 +810,7 @@ Paginated display read: the newest `limit` messages (optionally below
 
 > **getVaultMemories**: (`options?`: `object`) => `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)\[]>
 
-Defined in: [src/react/useChatStorage.ts:944](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#944)
+Defined in: [src/react/useChatStorage.ts:945](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#945)
 
 Get all vault memories for context injection.
 Returns memories sorted by creation date (newest first). Soft-deleted
@@ -1120,7 +1120,7 @@ published set to diff against the server index.
 
 > **isLoading**: `boolean`
 
-Defined in: [src/lib/db/chat/types.ts:1113](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1113)
+Defined in: [src/lib/db/chat/types.ts:1120](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1120)
 
 **Inherited from**
 
@@ -1132,7 +1132,7 @@ Defined in: [src/lib/db/chat/types.ts:1113](https://github.com/anuma-ai/sdk/blob
 
 > **openSealedWithInboxKey**: (`sealed`: `string`, `sealId`: `string`) => `Promise`<`string`>
 
-Defined in: [src/react/useChatStorage.ts:999](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#999)
+Defined in: [src/react/useChatStorage.ts:1000](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#1000)
 
 Open text that portal sealed to the inbox public key under `sealId`, such as a reward code.
 
@@ -1183,7 +1183,7 @@ Open text that portal sealed to the inbox public key under `sealId`, such as a r
 
 > **queueStatus**: [`QueueStatus`](QueueStatus.md)
 
-Defined in: [src/react/useChatStorage.ts:988](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#988)
+Defined in: [src/react/useChatStorage.ts:989](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#989)
 
 Current status of the write queue.
 
@@ -1193,7 +1193,7 @@ Current status of the write queue.
 
 > **recall**: (`query`: `string`, `options?`: [`RecallOptions`](RecallOptions.md)) => `Promise`<[`RecallResult`](RecallResult.md)>
 
-Defined in: [src/react/useChatStorage.ts:903](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#903)
+Defined in: [src/react/useChatStorage.ts:904](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#904)
 
 Recall memories programmatically via the unified ranked pipeline — the
 programmatic twin of [createRecallTool](#createrecalltool). Returns ranked memories
@@ -1262,7 +1262,7 @@ Optional recall configuration (types, budget, limit, scopes, …)
 
 > **retainVaultMemory**: (`input`: [`VaultWriteInput`](VaultWriteInput.md)) => `Promise`<[`RetainResult`](RetainResult.md)>
 
-Defined in: [src/react/useChatStorage.ts:867](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#867)
+Defined in: [src/react/useChatStorage.ts:868](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#868)
 
 Write one memory through `retain()` — cosine auto-merge against the vault,
 so an explicit "save this" from a host surface (selection → memory, a
@@ -1305,7 +1305,7 @@ duplicate row when the vault already holds the fact. The
 
 > **searchVaultMemories**: (`query`: `string`, `searchOptions?`: [`MemoryVaultSearchOptions`](MemoryVaultSearchOptions.md)) => `Promise`<[`VaultSearchResult`](VaultSearchResult.md)\[]>
 
-Defined in: [src/react/useChatStorage.ts:919](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#919)
+Defined in: [src/react/useChatStorage.ts:920](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#920)
 
 Search vault memories programmatically using semantic similarity.
 Returns structured results sorted by descending similarity.
@@ -1369,7 +1369,7 @@ Optional search configuration (limit, minSimilarity, scopes)
 
 > **sendMessage**: (`args`: `object`) => `Promise`<[`SendMessageWithStorageResult`](../type-aliases/SendMessageWithStorageResult.md)>
 
-Defined in: [src/react/useChatStorage.ts:824](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#824)
+Defined in: [src/react/useChatStorage.ts:825](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#825)
 
 Sends a message to the AI and automatically persists both the user message
 and assistant response to the database.
@@ -1681,6 +1681,25 @@ Ignored if `messages` is provided.
 ```ts
 true
 ```
+
+</td>
+</tr>
+<tr>
+<td>
+
+`args.includeServerTools?`
+
+</td>
+<td>
+
+readonly `string`\[]
+
+</td>
+<td>
+
+Server-tool names to add to this send's selection even when `serverTools` or
+`deferLoading.excludeTools` would drop them. Only names in the catalog are added, nothing is
+added when `serverTools` is `[]`, and with defer-loading on they are sent non-deferred.
 
 </td>
 </tr>
@@ -2344,7 +2363,7 @@ if (result.error) {
 
 > **setConversationId**: (`id`: `string` | `null`) => `void`
 
-Defined in: [src/lib/db/chat/types.ts:1116](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1116)
+Defined in: [src/lib/db/chat/types.ts:1123](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1123)
 
 **Parameters**
 
@@ -2385,7 +2404,7 @@ Defined in: [src/lib/db/chat/types.ts:1116](https://github.com/anuma-ai/sdk/blob
 
 > **stop**: () => `void`
 
-Defined in: [src/lib/db/chat/types.ts:1114](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1114)
+Defined in: [src/lib/db/chat/types.ts:1121](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1121)
 
 **Returns**
 
@@ -2401,7 +2420,7 @@ Defined in: [src/lib/db/chat/types.ts:1114](https://github.com/anuma-ai/sdk/blob
 
 > **updateConversationPinned**: (`id`: `string`, `pinned`: `boolean`) => `Promise`<`boolean`>
 
-Defined in: [src/lib/db/chat/types.ts:1121](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1121)
+Defined in: [src/lib/db/chat/types.ts:1128](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1128)
 
 **Parameters**
 
@@ -2454,7 +2473,7 @@ Defined in: [src/lib/db/chat/types.ts:1121](https://github.com/anuma-ai/sdk/blob
 
 > **updateConversationTitle**: (`id`: `string`, `title`: `string`) => `Promise`<`boolean`>
 
-Defined in: [src/lib/db/chat/types.ts:1120](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1120)
+Defined in: [src/lib/db/chat/types.ts:1127](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1127)
 
 **Parameters**
 
@@ -2507,7 +2526,7 @@ Defined in: [src/lib/db/chat/types.ts:1120](https://github.com/anuma-ai/sdk/blob
 
 > **updateVaultMemory**: (`id`: `string`, `content`: `string`, `scope?`: `string`) => `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/react/useChatStorage.ts:960](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#960)
+Defined in: [src/react/useChatStorage.ts:961](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#961)
 
 Update an existing vault memory's content.
 
@@ -2588,7 +2607,7 @@ the updated memory, or null if not found
 
 > **vaultEmbeddingCache**: [`VaultEmbeddingCache`](../type-aliases/VaultEmbeddingCache.md)
 
-Defined in: [src/react/useChatStorage.ts:935](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#935)
+Defined in: [src/react/useChatStorage.ts:936](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#936)
 
 The shared vault embedding cache. Use this to eagerly embed content
 when saving vault memories (via eagerEmbedContent).
@@ -2606,7 +2625,7 @@ everyone.
 
 > **warmRecallCache**: (`signal?`: `AbortSignal`) => `Promise`<`number`>
 
-Defined in: [src/react/useChatStorage.ts:909](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#909)
+Defined in: [src/react/useChatStorage.ts:910](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#910)
 
 Loads the most recent past messages' vectors, up to the recall cache's size, so the first recall does not read them all.
 
@@ -2647,7 +2666,7 @@ How many it added. It resolves rather than rejects when aborted or signed out, w
 
 > **watchStream**: (`stream`: [`ActiveStream`](../type-aliases/ActiveStream.md)) => `Promise`<[`ResumeStreamResult`](../type-aliases/ResumeStreamResult.md)>
 
-Defined in: [src/react/useChatStorage.ts:994](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#994)
+Defined in: [src/react/useChatStorage.ts:995](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#995)
 
 Show a running generation from its first frame; nothing is stored.
 

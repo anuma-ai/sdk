@@ -22,6 +22,7 @@ import {
   type ToolSet,
   toolSetSystemPrompts,
   withActiveToolSetServerTools,
+  withIncludedServerTools,
 } from "./serverTools";
 
 describe("mergeTools — client-side field preservation", () => {
@@ -779,5 +780,62 @@ describe("birdeye — searching Solana tokens brings the mint tools", () => {
       toolSets: SERVER_TOOL_DEPENDENCY_SETS,
     });
     expect(looseFilter([1, 0], catalogWithAnchorScore(anchor, 0.4))).toEqual([anchor]);
+  });
+});
+
+describe("withIncludedServerTools — per-send opt-in past the caller's exclusions", () => {
+  const st = (name: string): ServerTool => ({
+    type: "function",
+    name,
+    description: `desc ${name}`,
+    parameters: { type: "object", properties: {}, required: [] },
+  });
+  const SCRAPE = "AnumaSearchMCP-anuma_scrape_url";
+  const PDF = "AnumaJinaMCP-extract_pdf";
+  const catalog = [st("AnumaJinaMCP-search_web"), st(SCRAPE), st(PDF)];
+  const names = (tools: ServerTool[]) => tools.map((t) => t.name);
+
+  it("returns the selection unchanged when nothing is included", () => {
+    const selected = [catalog[0]];
+    expect(withIncludedServerTools(selected, catalog, undefined)).toBe(selected);
+    expect(withIncludedServerTools(selected, catalog, [])).toBe(selected);
+  });
+
+  it("re-admits a tool that deferLoading.excludeTools dropped", () => {
+    const deferred = resolveDeferredServerTools(catalog, undefined, {
+      enabled: true,
+      hotToolNames: [],
+      excludeTools: [SCRAPE, PDF],
+    });
+    expect(names(withIncludedServerTools(deferred, catalog, [SCRAPE]))).toEqual([
+      "AnumaJinaMCP-search_web",
+      SCRAPE,
+    ]);
+  });
+
+  it("adds only catalog tools, once", () => {
+    const selected = [catalog[0], catalog[1]];
+    expect(names(withIncludedServerTools(selected, catalog, [SCRAPE, "Unknown-tool"]))).toEqual([
+      "AnumaJinaMCP-search_web",
+      SCRAPE,
+    ]);
+  });
+});
+
+describe("deferFormattingConfig — included tools are sent non-deferred", () => {
+  const on = { enabled: true, hotToolNames: ["AnumaJinaMCP-search_web"] };
+
+  it("appends included names to the hot list", () => {
+    expect(
+      deferFormattingConfig(() => [], on, ["AnumaSearchMCP-anuma_scrape_url"])?.hotToolNames
+    ).toEqual(["AnumaJinaMCP-search_web", "AnumaSearchMCP-anuma_scrape_url"]);
+  });
+
+  it("returns the same config when every included name is already hot", () => {
+    expect(deferFormattingConfig(() => [], on, ["AnumaJinaMCP-search_web"])).toBe(on);
+  });
+
+  it("still skips defer formatting for an explicit static array", () => {
+    expect(deferFormattingConfig(["x"], on, ["AnumaSearchMCP-anuma_scrape_url"])).toBeUndefined();
   });
 });
