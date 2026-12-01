@@ -48,7 +48,7 @@ overrides:
   metro@>=0.83 <0.83.8: '>=0.83.8 <0.84.0'
   metro-config@>=0.83 <0.83.8: '>=0.83.8 <0.84.0'
   metro-core@>=0.83 <0.83.8: '>=0.83.8 <0.84.0'
-  cross-spawn: '>=7.1.0 <8.0.0'
+  cross-spawn@7: '>=7.1.0 <8.0.0'
 
 patchedDependencies:
   pdfjs-dist@4.10.38:
