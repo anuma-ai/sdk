@@ -66,10 +66,20 @@ jobs:
           owner: zeta-chain
           repositories: ai-memoryless-client
 
+      - name: Mint a token for the anuma-ai consumer apps
+        if: steps.changed.outputs.has_changes == 'true'
+        id: anuma-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ANUMA_CI_READER_APP_ID }}
+          private-key: ${{ secrets.ANUMA_CI_READER_PRIVATE_KEY }}
+          owner: anuma-ai
+          repositories: starter-next,starter-mini,starter-telegram,starter-agent,dashboard,text,cli
+
       - name: Clone consumer apps
         if: steps.changed.outputs.has_changes == 'true'
         env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ steps.anuma-token.outputs.token }}
           GH_TOKEN_ZETACHAIN: ${{ steps.zeta-token.outputs.token }}
         run: |
           for REPO in $REPOS; do

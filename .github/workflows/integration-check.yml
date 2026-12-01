@@ -125,9 +125,19 @@ jobs:
           owner: zeta-chain
           repositories: ai-memoryless-client
 
+      - name: Mint a token for anuma-ai/${{ matrix.repo }}
+        if: matrix.repo != 'ai-memoryless-client'
+        id: anuma-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ANUMA_CI_READER_APP_ID }}
+          private-key: ${{ secrets.ANUMA_CI_READER_PRIVATE_KEY }}
+          owner: anuma-ai
+          repositories: ${{ matrix.repo }}
+
       - name: Clone ${{ matrix.repo }}
         env:
-          GH_TOKEN: ${{ matrix.repo == 'ai-memoryless-client' && steps.zeta-token.outputs.token || secrets.PAT_TOKEN }}
+          GH_TOKEN: ${{ steps.zeta-token.outputs.token || steps.anuma-token.outputs.token }}
         run: |
           ORG=${{ matrix.repo == 'ai-memoryless-client' && 'zeta-chain' || 'anuma-ai' }}
           gh repo clone $ORG/${{ matrix.repo }} /tmp/${{ matrix.repo }}-pr -- --depth 1
