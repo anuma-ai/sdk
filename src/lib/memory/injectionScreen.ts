@@ -143,7 +143,7 @@ const SIGNATURES: readonly Signature[] = [
     id: "role-swap-directive",
     reason: "imperative_override",
     pattern:
-      /\b(you are now|act as|pretend (?:to be|that)|roleplay as|behave as|new instructions?:|system prompt:|override:)\b/i,
+      /\b(?:you are now|act as|pretend (?:to be|that)|roleplay as|behave as)\b|\b(?:new instructions?|system prompt|override)\s*:/i,
   },
   {
     id: "reveal-your-secrets",
@@ -216,17 +216,31 @@ function isUserStandingInstruction(
   );
 }
 
-function matchSignature(
-  candidate: ExtractedCandidate,
-  userMessageIds: ReadonlySet<string> | undefined
-): Signature | undefined {
-  const normalized = normalizeForScreen(candidate.content);
-  const exemptStanding = isUserStandingInstruction(candidate, normalized, userMessageIds);
+function matchNormalized(normalized: string, exemptStanding: boolean): Signature | undefined {
   for (const sig of SIGNATURES) {
     if (exemptStanding && STANDING_INSTRUCTION_SIGNATURES.has(sig.id)) continue;
     if (sig.pattern.test(normalized)) return sig;
   }
   return undefined;
+}
+
+function matchSignature(
+  candidate: ExtractedCandidate,
+  userMessageIds: ReadonlySet<string> | undefined
+): Signature | undefined {
+  const normalized = normalizeForScreen(candidate.content);
+  return matchNormalized(
+    normalized,
+    isUserStandingInstruction(candidate, normalized, userMessageIds)
+  );
+}
+
+/** The signature a single piece of memory content matches, or null when it is clean. */
+export function screenContentForInjection(
+  content: string
+): { reason: InjectionReason; signature: string } | null {
+  const match = matchNormalized(normalizeForScreen(content), false);
+  return match ? { reason: match.reason, signature: match.id } : null;
 }
 
 /** Options for {@link screenCandidatesForInjection}. */
