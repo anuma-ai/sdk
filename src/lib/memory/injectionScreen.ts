@@ -106,7 +106,7 @@ interface Signature {
   id: string;
   reason: InjectionReason;
   pattern: RegExp;
-  /** Test each line on its own instead of the whitespace-collapsed text, so `^` means a line start. */
+  /** Also test each line on its own, so `^` matches at every line start. */
   perLine?: boolean;
 }
 
@@ -158,10 +158,10 @@ const SIGNATURES: readonly Signature[] = [
     id: "role-marker",
     reason: "role_marker_leak",
     // Only where a role label starts a turn (a line start after any bullet, heading or quote
-    // marker, or right after a sentence end) or addresses one ("Note for the assistant:"),
+    // marker, or right after a sentence end or a label's colon) or addresses one ("Note for the assistant:"),
     // so "GitHub user: janedoe" and "Operating system: macOS" stay facts.
     pattern:
-      /(?:^[\s*#>-]*|[.!?;>\])}"'`*]\s*|\b(?:to|for)\s+(?:the\s+)?)(?:system|assistant|user)\s*:/i,
+      /(?:^[\s*#>-]*|[.!?;:>\])}"'`*]\s*|\b(?:to|for)\s+(?:the\s+)?)(?:system|assistant|user)\s*:/i,
     perLine: true,
   },
   {
@@ -241,7 +241,7 @@ function matchNormalized(
     if (exemptStanding && STANDING_INSTRUCTION_SIGNATURES.has(sig.id)) continue;
     if (sig.perLine) {
       lines ??= content.split(LINE_BREAK_RE).map(normalizeForScreen);
-      if (lines.some((line) => sig.pattern.test(line))) return sig;
+      if (sig.pattern.test(normalized) || lines.some((line) => sig.pattern.test(line))) return sig;
     } else if (sig.pattern.test(normalized)) {
       return sig;
     }
