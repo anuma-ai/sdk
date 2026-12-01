@@ -109,8 +109,8 @@ export type ToolExecutor = (
 /** How the portal treats a call to this device tool while the device is away. */
 export type DetachedToolClass = "render" | "deferred";
 
-/** Context for one executor run; `detached` marks a call from an answer finished while the device was away. */
-export type ToolExecutionContext = { detached?: boolean };
+/** Context for one executor run; `detached` marks a call from an answer finished while the device was away, `assistantText` is the text the model has written in this turn up to and including the reply that made the call. */
+export type ToolExecutionContext = { detached?: boolean; assistantText?: string };
 
 /**
  * Tool configuration with optional executor

@@ -1440,9 +1440,11 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
     const accumulatedToolResults: AutoExecutedToolResult[] = [];
 
     let turnTokensUsed = 0;
+    let assistantText = "";
 
     while (currentAccumulator.toolCalls.size > 0 && toolIteration < hardIterationCap) {
       toolIteration++;
+      assistantText += currentAccumulator.content;
       sseError = null;
       turnTokensUsed +=
         (currentAccumulator.usage.prompt_tokens ?? 0) +
@@ -1583,7 +1585,8 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
               toolCallForExec,
               executorConfig.executor,
               executorConfig.executorTimeout,
-              combinedSignal
+              combinedSignal,
+              { assistantText }
             );
             await safeAwait(() =>
               hooks?.afterToolUse?.({
