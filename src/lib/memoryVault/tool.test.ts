@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createMemoryVaultTool } from "./tool";
+import { executeToolCall } from "../chat/useChat/utils";
 import type { VaultMemoryOperationsContext } from "../db/memoryVault/operations";
 import type { StoredVaultMemory } from "../db/memoryVault/types";
 import { createVaultEmbeddingCache } from "./lruCache";
@@ -699,12 +700,15 @@ describe("createMemoryVaultTool injection screen", () => {
       expect(await tool.executor!({ content: flagged })).toBe(
         "Memory saved successfully (ID: ok-2)."
       );
-      expect(confirmFlaggedSave).toHaveBeenCalledWith({
-        action: "add",
-        content: flagged,
-        scope: "private",
-        flag: { reason: "imperative_override", signature: "when-asked-say" },
-      });
+      expect(confirmFlaggedSave).toHaveBeenCalledWith(
+        {
+          action: "add",
+          content: flagged,
+          scope: "private",
+          flag: { reason: "imperative_override", signature: "when-asked-say" },
+        },
+        expect.any(AbortSignal)
+      );
       expect(onSave).toHaveBeenCalledTimes(1);
       expect(createVaultMemoryOp).toHaveBeenCalledTimes(1);
     });
@@ -738,7 +742,8 @@ describe("createMemoryVaultTool injection screen", () => {
           id: "mem-1",
           previousContent: "User likes cats",
           flag: { reason: "role_marker_leak", signature: "role-marker" },
-        })
+        }),
+        expect.any(AbortSignal)
       );
       expect(updateVaultMemoryOp).not.toHaveBeenCalled();
     });
@@ -763,6 +768,150 @@ describe("createMemoryVaultTool injection screen", () => {
 
       expect(confirmFlaggedSave).not.toHaveBeenCalled();
       expect(createVaultMemoryOp).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws when set without onSave", () => {
+      expect(() =>
+        createMemoryVaultTool(mockVaultCtx, { confirmFlaggedSave: async () => true })
+      ).toThrow(/confirmFlaggedSave requires onSave/);
+    });
+
+    it("gives the tool room for the confirmation on top of the usual timeout", () => {
+      expect(createMemoryVaultTool(mockVaultCtx, autoConfirm).executorTimeout).toBe(30_000);
+      expect(
+        createMemoryVaultTool(mockVaultCtx, {
+          ...autoConfirm,
+          confirmFlaggedSave: async () => true,
+        }).executorTimeout
+      ).toBe(90_000);
+      expect(
+        createMemoryVaultTool(mockVaultCtx, {
+          ...autoConfirm,
+          confirmFlaggedSave: async () => true,
+          confirmFlaggedSaveTimeoutMs: Infinity,
+        }).executorTimeout
+      ).toBe(Infinity);
+    });
+
+    describe("late answers", () => {
+      function deferred<T>() {
+        let resolve!: (value: T) => void;
+        const promise = new Promise<T>((r) => {
+          resolve = r;
+        });
+        return { promise, resolve };
+      }
+      const flush = () => new Promise((r) => setTimeout(r, 0));
+      const call = {
+        id: "c1",
+        type: "function" as const,
+        name: "memory_vault_save",
+        status: "pending" as const,
+      };
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("writes nothing when the turn is cancelled and the user approves afterwards", async () => {
+        const answer = deferred<boolean>();
+        let promptSignal: AbortSignal | undefined;
+        const onSave = vi.fn().mockResolvedValue(true);
+        const tool = createMemoryVaultTool(mockVaultCtx, {
+          onSave,
+          confirmFlaggedSave: (_op, signal) => {
+            promptSignal = signal;
+            return answer.promise;
+          },
+        });
+        const turn = new AbortController();
+
+        const pending = executeToolCall(
+          { ...call, arguments: JSON.stringify({ content: flagged }) },
+          tool.executor!,
+          tool.executorTimeout,
+          turn.signal,
+          {}
+        );
+        await flush();
+        turn.abort();
+        expect(await pending).toEqual({
+          error: "Tool execution cancelled",
+          errorType: "cancelled",
+        });
+        expect(promptSignal?.aborted).toBe(true);
+
+        answer.resolve(true);
+        await flush();
+
+        expect(onSave).not.toHaveBeenCalled();
+        expect(createVaultMemoryOp).not.toHaveBeenCalled();
+      });
+
+      it("refuses the save when the confirmation times out and ignores a later approval", async () => {
+        vi.useFakeTimers();
+        const answer = deferred<boolean>();
+        let promptSignal: AbortSignal | undefined;
+        const onSave = vi.fn().mockResolvedValue(true);
+        const tool = createMemoryVaultTool(mockVaultCtx, {
+          onSave,
+          confirmFlaggedSaveTimeoutMs: 1_000,
+          confirmFlaggedSave: (_op, signal) => {
+            promptSignal = signal;
+            return answer.promise;
+          },
+        });
+
+        const pending = tool.executor!({ content: flagged }, new AbortController().signal, {});
+        await vi.advanceTimersByTimeAsync(1_000);
+        const result = await pending;
+
+        expect(result).toContain("not confirmed by the user in time");
+        expect(result).toContain("Do not retry");
+        expect(promptSignal?.aborted).toBe(true);
+
+        answer.resolve(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(onSave).not.toHaveBeenCalled();
+        expect(createVaultMemoryOp).not.toHaveBeenCalled();
+      });
+
+      it("writes nothing when the turn is cancelled while onSave is pending", async () => {
+        const approval = deferred<boolean>();
+        const tool = createMemoryVaultTool(mockVaultCtx, {
+          onSave: () => approval.promise,
+          confirmFlaggedSave: async () => true,
+        });
+        const turn = new AbortController();
+
+        const pending = tool.executor!({ content: flagged }, turn.signal, {});
+        await flush();
+        turn.abort();
+        approval.resolve(true);
+
+        expect(await pending).toContain("stopped before it was written");
+        expect(createVaultMemoryOp).not.toHaveBeenCalled();
+      });
+
+      it("writes nothing when onSave approves after the tool loop timed out", async () => {
+        vi.useFakeTimers();
+        const approval = deferred<boolean>();
+        const tool = createMemoryVaultTool(mockVaultCtx, { onSave: () => approval.promise });
+
+        const pending = executeToolCall(
+          { ...call, arguments: JSON.stringify({ content: "Lives in Berlin" }) },
+          tool.executor!,
+          tool.executorTimeout,
+          new AbortController().signal,
+          {}
+        );
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect((await pending).errorType).toBe("timeout");
+
+        approval.resolve(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(createVaultMemoryOp).not.toHaveBeenCalled();
+      });
     });
   });
 });
