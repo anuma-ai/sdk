@@ -6,7 +6,7 @@ import * as embeddingsModule from "../memoryEngine/embeddings";
 import type { ModelCallStartEvent } from "./runHooks";
 import { runToolLoop } from "./toolLoop";
 import { getAnswerSummary } from "./useChat/strategies/types";
-import type { AnswerSummary } from "./useChat/types";
+import type { AnswerSummary, ToolExecutionContext } from "./useChat/types";
 
 vi.mock("../../client/core/serverSentEvents.gen", async (importOriginal) => {
   const orig = await importOriginal<typeof sseModule>();
@@ -310,5 +310,82 @@ describe("runToolLoop answer_summary across continuation rounds", () => {
 
     expect(onStreamRetry).toHaveBeenCalledTimes(1);
     expect(summary?.duration_ms).toBe(1500);
+  });
+});
+
+describe("runToolLoop tool execution context", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGenerateEmbedding.mockResolvedValue([0.1]);
+  });
+
+  async function contextOfCall(opts: {
+    answerSummary?: AnswerSummary;
+    turnMessageIds?: string[];
+    preProcessed?: boolean;
+  }): Promise<ToolExecutionContext | undefined> {
+    let seen: ToolExecutionContext | undefined;
+    mockCreateSseClient
+      .mockReturnValueOnce({
+        stream: makeClientToolStream({
+          callId: "c1",
+          name: "memory_vault_save",
+          toolCallEvents: [],
+          answerSummary: opts.answerSummary,
+        }),
+      } as never)
+      .mockReturnValueOnce({ stream: makeTextStream("saved") } as never);
+    const result = await runToolLoop({
+      messages: [{ role: "user", content: [{ type: "text", text: "remember this" }] }],
+      model: "test-model",
+      token: "token",
+      tools: [
+        {
+          type: "function" as const,
+          function: { name: "memory_vault_save", parameters: { type: "object", properties: {} } },
+          executor: (_args: unknown, _signal?: AbortSignal, context?: ToolExecutionContext) => {
+            seen = context;
+            return "ok";
+          },
+        },
+      ],
+      ...(opts.turnMessageIds && { turnMessageIds: opts.turnMessageIds }),
+      ...(opts.preProcessed !== undefined && {
+        preProcessors: [
+          async () =>
+            opts.preProcessed
+              ? [{ role: "system" as const, content: [{ type: "text" as const, text: "news" }] }]
+              : [],
+        ],
+      }),
+    });
+    expect(result.error).toBeNull();
+    return seen;
+  }
+
+  it("names the server tools that answered before the call, skipping failed ones", async () => {
+    const context = await contextOfCall({
+      answerSummary: {
+        duration_ms: 10,
+        source_count: 1,
+        sources: [
+          { name: "AnumaJinaMCP-search_web", status: "ok" },
+          { name: "AnumaSearchMCP-anuma_scrape_url", status: "failed" },
+        ],
+      },
+    });
+    expect(context?.serverTools).toEqual(["AnumaJinaMCP-search_web"]);
+    expect(context?.preProcessed).toBeUndefined();
+  });
+
+  it("passes the turn's message ids through", async () => {
+    const context = await contextOfCall({ turnMessageIds: ["msg_user", "msg_reply"] });
+    expect(context?.messageIds).toEqual(["msg_user", "msg_reply"]);
+    expect(context?.serverTools).toBeUndefined();
+  });
+
+  it("marks a turn a pre-processor added context to, and only that one", async () => {
+    expect((await contextOfCall({ preProcessed: true }))?.preProcessed).toBe(true);
+    expect((await contextOfCall({ preProcessed: false }))?.preProcessed).toBeUndefined();
   });
 });

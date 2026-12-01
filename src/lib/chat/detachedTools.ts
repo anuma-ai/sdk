@@ -5,9 +5,9 @@ import type { AutoExecutedToolResult } from "./toolLoop";
 import { buildToolResultContent } from "./toolResultMessage";
 import { TOOL_RESULT_ORIGIN } from "./toolResults";
 import type { ApiResponse } from "./useChat/strategies/types";
-import { getToolCallEvents } from "./useChat/strategies/types";
-import type { DetachedToolClass, ToolConfig } from "./useChat/types";
-import { executeToolCall } from "./useChat/utils";
+import { getAnswerSummary, getToolCallEvents } from "./useChat/strategies/types";
+import type { DetachedToolClass, ToolConfig, ToolExecutionContext } from "./useChat/types";
+import { executeToolCall, serverToolsContext } from "./useChat/utils";
 
 /** The tool result the portal writes for a `deferred` call it answered while the device was away. */
 export const DEFERRED_TOOL_RESULT = "Done. The user's device applies this when it reconnects.";
@@ -94,7 +94,8 @@ function deferredToolCalls(response: ApiResponse): PendingCall[] {
 export async function runDetachedToolCalls(
   response: ApiResponse,
   tools: ToolConfig[] | undefined,
-  deAnonymize?: (text: string) => string
+  deAnonymize?: (text: string) => string,
+  messageIds?: string[]
 ): Promise<AutoExecutedToolResult[]> {
   if (!tools?.length) return [];
   const byName = new Map<string, ToolConfig>();
@@ -110,6 +111,11 @@ export async function runDetachedToolCalls(
   ];
   const seen = new Set<string>();
   const results: AutoExecutedToolResult[] = [];
+  const context: ToolExecutionContext = {
+    detached: true,
+    ...(messageIds && messageIds.length > 0 && { messageIds }),
+    ...serverToolsContext(getAnswerSummary(response)),
+  };
   for (const call of calls) {
     const tool = byName.get(call.name);
     if (!tool?.executor || seen.has(call.id)) continue;
@@ -120,7 +126,7 @@ export async function runDetachedToolCalls(
       tool.executor,
       tool.executorTimeout,
       undefined,
-      { detached: true }
+      context
     );
     results.push({ name: call.name, result: error !== undefined ? { error } : result });
   }
@@ -139,7 +145,8 @@ export async function storeDetachedToolResults(options: {
   const rowId = `${answer.uniqueId}_tool_results`;
   const [existing] = await backend.getMessagesByIds([rowId]);
   if (existing) return existing;
-  const results = await runDetachedToolCalls(response, tools, deAnonymize);
+  const turnIds = [answer.parentMessageId, answer.uniqueId].filter((id): id is string => !!id);
+  const results = await runDetachedToolCalls(response, tools, deAnonymize, turnIds);
   if (results.length === 0) return null;
   return backend.createMessage({
     uniqueId: rowId,

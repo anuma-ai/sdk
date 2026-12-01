@@ -443,7 +443,10 @@ describe("useChatStorage background turns", () => {
         await result.current.deliverInbox();
       });
 
-      expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, { detached: true });
+      expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
+        detached: true,
+        messageIds: ["msg_parent", "msg_chart_turn"],
+      });
       const rows = await result.current.getMessages("conv_bg");
       const toolRow = rows.find((row) => row.parentMessageId === "msg_chart_turn");
       expect(toolRow).toMatchObject({ role: "user", origin: "tool_result" });

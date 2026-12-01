@@ -1,6 +1,6 @@
 # ProviderStreamError
 
-Defined in: [src/lib/chat/useChat/utils.ts:459](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#459)
+Defined in: [src/lib/chat/useChat/utils.ts:465](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#465)
 
 Error thrown when an upstream provider emits an in-stream error event.
 Carries the provider's code (e.g. `"timeout"`) so callers can match
@@ -17,7 +17,7 @@ instead of string-matching the message.
 
 > **new ProviderStreamError**(`message`: `string`, `code?`: `string`): `ProviderStreamError`
 
-Defined in: [src/lib/chat/useChat/utils.ts:461](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#461)
+Defined in: [src/lib/chat/useChat/utils.ts:467](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#467)
 
 **Parameters**
 
@@ -70,7 +70,7 @@ Defined in: [src/lib/chat/useChat/utils.ts:461](https://github.com/anuma-ai/sdk/
 
 > `readonly` **code**: `string` | `undefined`
 
-Defined in: [src/lib/chat/useChat/utils.ts:460](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#460)
+Defined in: [src/lib/chat/useChat/utils.ts:466](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/useChat/utils.ts#466)
 
 ***
 

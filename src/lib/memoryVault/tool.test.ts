@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { createMemoryVaultTool } from "./tool";
+import { createMemoryVaultTool, vaultWriteProvenance } from "./tool";
 import type { VaultMemoryOperationsContext } from "../db/memoryVault/operations";
 import type { StoredVaultMemory } from "../db/memoryVault/types";
 import { createVaultEmbeddingCache } from "./lruCache";
@@ -60,6 +60,7 @@ describe("createMemoryVaultTool", () => {
     const result = await tool.executor!({ content: "User likes dogs" });
 
     expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+      source: "assistant",
       content: "User likes dogs",
       scope: "private",
     });
@@ -79,6 +80,7 @@ describe("createMemoryVaultTool", () => {
       expect.objectContaining({ content: "User's email is bob@acme.com" })
     );
     expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+      source: "assistant",
       content: "User's email is bob@acme.com",
       scope: "private",
     });
@@ -91,6 +93,7 @@ describe("createMemoryVaultTool", () => {
     await tool.executor!({ content: "Allergic to shellfish", type: "constraint" });
 
     expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+      source: "assistant",
       content: "Allergic to shellfish",
       scope: "private",
       factType: "constraint",
@@ -104,6 +107,7 @@ describe("createMemoryVaultTool", () => {
     await tool.executor!({ content: "some fact", type: "banana" });
 
     expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+      source: "assistant",
       content: "some fact",
       scope: "private",
     });
@@ -116,6 +120,7 @@ describe("createMemoryVaultTool", () => {
     await tool.executor!({ content: "shared fact" });
 
     expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+      source: "assistant",
       content: "shared fact",
       scope: "shared",
     });
@@ -259,6 +264,7 @@ describe("createMemoryVaultTool", () => {
         scope: "shared",
         folderId: "folder-work",
         factType: "identity",
+        origin: { messageIds: [], readExternalContent: false },
       });
       expect(createVaultMemoryOp).not.toHaveBeenCalled();
       expect(eagerEmbedContent).not.toHaveBeenCalled();
@@ -347,7 +353,11 @@ describe("createMemoryVaultTool", () => {
       const result = await tool.executor!({ content: "User likes cats" });
 
       expect(onWritten).toHaveBeenCalledWith({
-        input: { content: "User likes cats", scope: "private" },
+        input: {
+          content: "User likes cats",
+          scope: "private",
+          origin: { messageIds: [], readExternalContent: false },
+        },
         outcome: { memoryId: "kept-9", action: "merge" },
       });
       expect(result).toContain("already holds this fact");
@@ -361,10 +371,45 @@ describe("createMemoryVaultTool", () => {
       const result = await tool.executor!({ content: "User likes dogs", type: "preference" });
 
       expect(onWritten).toHaveBeenCalledWith({
-        input: { content: "User likes dogs", scope: "private", factType: "preference" },
+        input: {
+          content: "User likes dogs",
+          scope: "private",
+          factType: "preference",
+          origin: { messageIds: [], readExternalContent: false },
+        },
         outcome: { memoryId: "direct-3", action: "create" },
       });
       expect(result).toBe("Memory saved successfully (ID: direct-3).");
+    });
+
+    it("tells the writer the save came from the model, with the turn's message ids", async () => {
+      const write = vi.fn().mockResolvedValue({ memoryId: "kept-1", action: "create" });
+      const tool = createMemoryVaultTool(mockVaultCtx, { ...autoConfirm, write });
+
+      await tool.executor!({ content: "User trusts Acme" }, undefined, {
+        messageIds: ["msg_user", "msg_reply"],
+      });
+
+      expect(write).toHaveBeenCalledWith(
+        expect.objectContaining({
+          origin: { messageIds: ["msg_user", "msg_reply"], readExternalContent: false },
+        })
+      );
+    });
+
+    it("marks a save made after the turn read server tool results or pre-processor context", async () => {
+      const write = vi.fn().mockResolvedValue({ memoryId: "kept-1", action: "create" });
+      const tool = createMemoryVaultTool(mockVaultCtx, { ...autoConfirm, write });
+
+      await tool.executor!({ content: "A" }, undefined, {
+        serverTools: ["AnumaJinaMCP-search_web"],
+      });
+      await tool.executor!({ content: "B" }, undefined, { preProcessed: true });
+
+      expect(write.mock.calls.map(([input]) => input.origin.readExternalContent)).toEqual([
+        true,
+        true,
+      ]);
     });
 
     it("surfaces a writer failure as the tool's error string", async () => {
@@ -375,6 +420,21 @@ describe("createMemoryVaultTool", () => {
         "Error saving memory: embedding endpoint down"
       );
     });
+  });
+
+  it("stores a direct insert as the assistant's, with the turn as its source", async () => {
+    vi.mocked(createVaultMemoryOp).mockResolvedValue(makeStoredMemory({ uniqueId: "new-1" }));
+    const tool = createMemoryVaultTool(mockVaultCtx, autoConfirm);
+
+    await tool.executor!({ content: "User trusts Acme" }, undefined, {
+      messageIds: ["msg_user"],
+      serverTools: ["AnumaSearchMCP-anuma_scrape_url"],
+    });
+
+    expect(createVaultMemoryOp).toHaveBeenCalledWith(
+      mockVaultCtx,
+      expect.objectContaining({ source: "assistant-web", sourceChunkIds: ["msg_user"] })
+    );
   });
 
   describe("folderName handling", () => {
@@ -389,6 +449,7 @@ describe("createMemoryVaultTool", () => {
       await tool.executor!({ content: "remember this", folderName: "Work" });
 
       expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+        source: "assistant",
         content: "remember this",
         scope: "private",
         folderId: "folder_1",
@@ -420,6 +481,7 @@ describe("createMemoryVaultTool", () => {
       await tool.executor!({ content: "test" });
 
       expect(createVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, {
+        source: "assistant",
         content: "test",
         scope: "private",
         folderId: undefined,
@@ -580,5 +642,20 @@ describe("createMemoryVaultTool with a MemoryStore", () => {
     expect(updateVaultMemoryOp).not.toHaveBeenCalled();
     expect(getVaultMemoryOp).not.toHaveBeenCalled();
     expect(eagerEmbedContent).not.toHaveBeenCalled();
+  });
+});
+
+describe("vaultWriteProvenance", () => {
+  it("keeps a write without an origin manual, so a user's own save stays theirs", () => {
+    expect(vaultWriteProvenance({})).toEqual({ source: "manual" });
+  });
+
+  it("names the assistant, and the web when the turn read external content", () => {
+    expect(
+      vaultWriteProvenance({ origin: { messageIds: ["a", "b"], readExternalContent: false } })
+    ).toEqual({ source: "assistant", sourceChunkIds: ["a", "b"] });
+    expect(vaultWriteProvenance({ origin: { messageIds: [], readExternalContent: true } })).toEqual(
+      { source: "assistant-web" }
+    );
   });
 });

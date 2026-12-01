@@ -396,6 +396,12 @@ export function mergeAnswerSummary(
   };
 }
 
+/** `serverTools` for a tool's execution context: the summary's server tools that returned a result (`ok`), or nothing when none did. */
+export function serverToolsContext(summary?: AnswerSummary): { serverTools?: string[] } {
+  const names = (summary?.sources ?? []).filter((s) => s.status === "ok").map((s) => s.name);
+  return names.length > 0 ? { serverTools: names } : {};
+}
+
 /**
  * Server tool call event emitted during streaming
  */

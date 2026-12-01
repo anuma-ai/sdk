@@ -52,12 +52,45 @@ export interface VaultWriteOutcome {
   action: VaultWriteAction;
 }
 
+/** The chat turn a model-initiated save came from; a write without it is the user's own (`source: "manual"`). */
+export interface VaultWriteOrigin {
+  /** Stored ids of the turn's messages, empty when the tool ran outside a stored turn. */
+  messageIds: string[];
+  /** The model had read server tool results or pre-processor context earlier in the turn. */
+  readExternalContent: boolean;
+}
+
 /** A NEW memory the tool wants written — `id`-addressed updates never come here. */
 export interface VaultWriteInput {
   content: string;
   scope: string;
   folderId?: string;
   factType?: ManualFactType;
+  /** Set by the vault tool for a save the model asked for. */
+  origin?: VaultWriteOrigin;
+}
+
+const SOURCE_ASSISTANT = "assistant";
+const SOURCE_ASSISTANT_WEB = "assistant-web";
+
+/** The `source` and `sourceChunkIds` to store a vault write with. */
+export function vaultWriteProvenance(input: Pick<VaultWriteInput, "origin">): {
+  source: "manual" | typeof SOURCE_ASSISTANT | typeof SOURCE_ASSISTANT_WEB;
+  sourceChunkIds?: string[];
+} {
+  const { origin } = input;
+  if (!origin) return { source: "manual" };
+  return {
+    source: origin.readExternalContent ? SOURCE_ASSISTANT_WEB : SOURCE_ASSISTANT,
+    ...(origin.messageIds.length > 0 && { sourceChunkIds: [...origin.messageIds] }),
+  };
+}
+
+function originOf(context: ToolExecutionContext | undefined): VaultWriteOrigin {
+  return {
+    messageIds: context?.messageIds ?? [],
+    readExternalContent: (context?.serverTools?.length ?? 0) > 0 || context?.preProcessed === true,
+  };
 }
 
 /**
@@ -334,12 +367,14 @@ export function createMemoryVaultTool(
               return `Memory updated successfully (ID: ${updated.uniqueId}).`;
             } else {
               const folderId = folderName ? options?.folderMap?.get(folderName) : undefined;
+              const origin = originOf(context);
               if (options?.write) {
                 const input: VaultWriteInput = {
                   content,
                   scope,
                   ...(folderId !== undefined && { folderId }),
                   ...(factType !== undefined && { factType }),
+                  origin,
                 };
                 const outcome = await options.write(input);
                 await notifyWritten(options, input, outcome);
@@ -356,6 +391,7 @@ export function createMemoryVaultTool(
                     scope,
                     folderId,
                     ...(factType !== undefined && { factType }),
+                    ...vaultWriteProvenance({ origin }),
                   });
               if (ctx && embeddingOptions && cache) {
                 eagerEmbedContent(
@@ -374,6 +410,7 @@ export function createMemoryVaultTool(
                   scope,
                   ...(folderId !== undefined && { folderId }),
                   ...(factType !== undefined && { factType }),
+                  origin,
                 },
                 { memoryId: created.uniqueId, action: "create" }
               );

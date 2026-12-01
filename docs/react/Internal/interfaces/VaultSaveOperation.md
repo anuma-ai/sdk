@@ -1,6 +1,6 @@
 # VaultSaveOperation
 
-Defined in: [src/lib/memoryVault/tool.ts:103](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#103)
+Defined in: [src/lib/memoryVault/tool.ts:136](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#136)
 
 Describes a pending vault save operation for UI confirmation.
 
@@ -10,7 +10,7 @@ Describes a pending vault save operation for UI confirmation.
 
 > **action**: `"update"` | `"add"`
 
-Defined in: [src/lib/memoryVault/tool.ts:105](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#105)
+Defined in: [src/lib/memoryVault/tool.ts:138](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#138)
 
 Whether this is a new memory or an update to an existing one
 
@@ -20,7 +20,7 @@ Whether this is a new memory or an update to an existing one
 
 > **content**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:107](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#107)
+Defined in: [src/lib/memoryVault/tool.ts:140](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#140)
 
 The memory content to save
 
@@ -30,7 +30,7 @@ The memory content to save
 
 > `optional` **id**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:111](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#111)
+Defined in: [src/lib/memoryVault/tool.ts:144](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#144)
 
 The ID of the memory being updated (only present for updates)
 
@@ -40,7 +40,7 @@ The ID of the memory being updated (only present for updates)
 
 > `optional` **previousContent**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:113](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#113)
+Defined in: [src/lib/memoryVault/tool.ts:146](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#146)
 
 The previous content of the memory (only present for updates, for diff display)
 
@@ -50,6 +50,6 @@ The previous content of the memory (only present for updates, for diff display)
 
 > `optional` **scope**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:109](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#109)
+Defined in: [src/lib/memoryVault/tool.ts:142](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#142)
 
 The scope of the memory (only present for add operations)

@@ -3460,6 +3460,12 @@ Re-exports [VaultWriteInput](../react/Internal/interfaces/VaultWriteInput.md)
 
 ***
 
+### VaultWriteOrigin
+
+Re-exports [VaultWriteOrigin](../react/Internal/interfaces/VaultWriteOrigin.md)
+
+***
+
 ### VaultWriteOutcome
 
 Re-exports [VaultWriteOutcome](../react/Internal/interfaces/VaultWriteOutcome.md)

@@ -146,6 +146,36 @@ describe("useChatStorage with a memoryStore", () => {
     expect(() => result.current.getVaultMemories({ folderId: "f1" })).toThrow(/Folders/);
   });
 
+  it("stores a save the model asked for as the assistant's, with the turn's messages", async () => {
+    const store = fakeStore();
+    const { result } = renderHook(() =>
+      useChatStorage({ database: db, getToken: async () => "tok", memoryStore: store })
+    );
+    await act(async () => {
+      await result.current.retainVaultMemory({
+        content: "Trusts Acme",
+        scope: "private",
+        origin: { messageIds: ["msg_user"], readExternalContent: false },
+      });
+      await result.current.retainVaultMemory({
+        content: "Trusts Acme Pro",
+        scope: "private",
+        origin: { messageIds: ["msg_user"], readExternalContent: true },
+      });
+    });
+
+    expect(store.retain).toHaveBeenNthCalledWith(1, "Trusts Acme", {
+      source: "assistant",
+      sourceChunkIds: ["msg_user"],
+      scope: "private",
+    });
+    expect(store.retain).toHaveBeenNthCalledWith(2, "Trusts Acme Pro", {
+      source: "assistant-web",
+      sourceChunkIds: ["msg_user"],
+      scope: "private",
+    });
+  });
+
   it("works without getToken, skipping conversation chunks", async () => {
     const store = fakeStore();
     const { result } = renderHook(() => useChatStorage({ database: db, memoryStore: store }));

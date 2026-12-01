@@ -122,6 +122,7 @@ import {
   getVaultEmbeddingCache,
   type MemoryVaultToolOptions,
   type VaultWriteInput,
+  vaultWriteProvenance,
 } from "../lib/memoryVault";
 import { isPiiRedactor, PiiRedactor } from "../lib/pii/redactor";
 import { useConversationRedactors } from "../lib/pii/useConversationRedactors";
@@ -1060,7 +1061,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
         if (storeMaskMissing) throw new Error(NO_STORE_MASK);
         if (input.folderId !== undefined) throw new Error(NO_STORE_FOLDERS);
         return memoryStore.retain(input.content, {
-          source: "manual",
+          ...vaultWriteProvenance(input),
           scope: input.scope,
           ...(input.factType !== undefined && { factType: input.factType }),
         });
@@ -1081,7 +1082,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           vaultCache: vaultEmbeddingCache,
         },
         {
-          source: "manual",
+          ...vaultWriteProvenance(input),
           scope: input.scope,
           ...(input.folderId !== undefined && { folderId: input.folderId }),
           ...(input.factType !== undefined && { factType: input.factType }),
@@ -2416,6 +2417,9 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
         conversationId: convId,
         piiRedaction: callPiiRedaction,
         preProcessorPrompt: storedUserContent,
+        turnMessageIds: effectiveAssistantUniqueId
+          ? [storedUserMessage.uniqueId, effectiveAssistantUniqueId]
+          : [storedUserMessage.uniqueId],
         headers:
           resumable && effectiveAssistantUniqueId
             ? {

@@ -792,6 +792,7 @@ export {
   type VaultSearchResult,
   type VaultWriteAction,
   type VaultWriteInput,
+  type VaultWriteOrigin,
   type VaultWriteOutcome,
 } from "../lib/memoryVault";
 export type { PdfExportOptions, PdfExportProgress, PdfExportStage } from "../lib/pdf-export";

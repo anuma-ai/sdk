@@ -407,6 +407,7 @@ export function useChat(options?: UseChatOptions): UseChatResult {
       endpointOverride,
       piiRedaction: requestPiiRedaction,
       preProcessorPrompt,
+      turnMessageIds,
       headers,
     }: SendMessageArgs): Promise<SendMessageResult> => {
       if (abortControllerRef.current) {
@@ -549,6 +550,7 @@ export function useChat(options?: UseChatOptions): UseChatResult {
           },
           preProcessors,
           preProcessorPrompt,
+          turnMessageIds,
           hooks,
           piiRedaction: requestPiiRedaction ?? resolvedPiiRedaction,
           onPiiRedacted,

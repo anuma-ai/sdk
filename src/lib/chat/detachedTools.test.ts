@@ -288,6 +288,44 @@ describe("storeDetachedToolResults", () => {
     );
   });
 
+  it("tells the executors which turn the answer belongs to and which server tools it read", async () => {
+    const save = vi.fn(async () => "Memory saved.");
+    const response = {
+      object: "response",
+      output: [{ type: "message", content: [{ text: "Saved it." }] }],
+      tool_call_events: [
+        {
+          id: "c1",
+          name: "memory_vault_save",
+          arguments: '{"content":"a"}',
+          output: DEFERRED_TOOL_RESULT,
+        },
+      ],
+      answer_summary: {
+        duration_ms: 5,
+        source_count: 1,
+        sources: [
+          { name: "AnumaJinaMCP-search_web", status: "ok" },
+          { name: "AnumaSearchMCP-anuma_scrape_url", status: "failed" },
+        ],
+      },
+    } as unknown as ApiResponse;
+    await storeDetachedToolResults({
+      backend: {
+        createMessage: vi.fn(async (o: unknown) => o as never),
+        getMessagesByIds: async () => [],
+      },
+      answer: { uniqueId: "reply-1", parentMessageId: "ask-1", conversationId: "conv-1" } as never,
+      response,
+      tools: [tool("memory_vault_save", { detachedClass: "deferred", executor: save })],
+    });
+    expect(save).toHaveBeenCalledWith({ content: "a" }, undefined, {
+      detached: true,
+      messageIds: ["ask-1", "reply-1"],
+      serverTools: ["AnumaJinaMCP-search_web"],
+    });
+  });
+
   it("runs nothing again once the answer has its tool-results row", async () => {
     const draw = vi.fn(async () => "drawn");
     const createMessage = vi.fn();

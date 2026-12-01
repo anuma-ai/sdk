@@ -570,7 +570,8 @@ export type RetainAction =
  * response) carries no decision; `onFallback` reports those.
  */
 export type ConsolidationAction = "create" | "update" | "noop" | "supersede";
-export type RetainSource = "manual" | "auto-extracted" | "capsule";
+/** How a memory was created; `assistant` and `assistant-web` (after reading server tool results or pre-processor context) are saves the model made with the vault tool. */
+export type RetainSource = "manual" | "auto-extracted" | "capsule" | "assistant" | "assistant-web";
 
 /**
  * Why a retain returned "create" instead of applying a consolidation decision.

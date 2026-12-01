@@ -110,7 +110,16 @@ export type ToolExecutor = (
 export type DetachedToolClass = "render" | "deferred";
 
 /** Context for one executor run; `detached` marks a call from an answer finished while the device was away, `assistantText` is the text the model has written in this turn up to and including the reply that made the call. */
-export type ToolExecutionContext = { detached?: boolean; assistantText?: string };
+export type ToolExecutionContext = {
+  detached?: boolean;
+  assistantText?: string;
+  /** Stored ids of the turn's messages: the user message, and the assistant reply when its id is known up front. */
+  messageIds?: string[];
+  /** Server tools that returned a result in this turn before the call (for a detached call, in the whole answer). */
+  serverTools?: string[];
+  /** True when pre-processors added context, such as live search results, to this turn. */
+  preProcessed?: boolean;
+};
 
 /**
  * Tool configuration with optional executor
@@ -262,6 +271,8 @@ export type BaseSendMessageArgs = ResponsesApiOptions & {
    * Text the user typed, given to pre-processors in place of the last user message when that message carries injected context.
    */
   preProcessorPrompt?: string;
+  /** Stored ids of this turn's messages, passed to tool executors as `ToolExecutionContext.messageIds`. */
+  turnMessageIds?: string[];
 };
 
 /**
