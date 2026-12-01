@@ -2206,6 +2206,46 @@ describe("useChat multi-turn tool loop", () => {
     expect(toolResultMsg.content[0].text).toContain("Upstream unavailable");
   });
 
+  it("gives an executor the text written so far in the turn, so a turn-ending tool can refuse until there is some", async () => {
+    const seen: (string | undefined)[] = [];
+    const askTool: ToolConfig = {
+      type: "function",
+      function: {
+        name: "ask_tool",
+        description: "Ends the turn once the answer is written",
+        arguments: { type: "object", properties: {} },
+      },
+      executor: async (_args, _signal, context) => {
+        seen.push(context?.assistantText);
+        return context?.assistantText?.trim() ? "shown" : { error: "Write the answer first." };
+      },
+      skipContinuation: true,
+    };
+    const [created, ...call] = makeToolCallStream("ask_tool", {});
+    const textThenCall = [
+      created,
+      { type: "response.output_text.delta", delta: { OfString: "Here is the answer." } },
+      ...call,
+    ];
+
+    mockCreateSseClient
+      .mockReturnValueOnce(makeMockStream(makeToolCallStream("ask_tool", {})) as any)
+      .mockReturnValueOnce(makeMockStream(textThenCall) as any);
+
+    const { result } = renderHook(() => useChat({ getToken: async () => "token" }));
+
+    await act(async () => {
+      await result.current.sendMessage({
+        messages: [{ role: "user", content: [{ type: "text", text: "run it" }] }],
+        model: "test-model",
+        tools: [askTool],
+      });
+    });
+
+    expect(seen).toEqual(["", "Here is the answer."]);
+    expect(mockCreateSseClient).toHaveBeenCalledTimes(2);
+  });
+
   it("ends the loop (as usual) when a skipContinuation tool succeeds", async () => {
     const quietTool: ToolConfig = {
       type: "function",
