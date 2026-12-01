@@ -1,8 +1,12 @@
 # VaultSaveOperation
 
-Defined in: [src/lib/memoryVault/tool.ts:109](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#109)
+Defined in: [src/lib/memoryVault/tool.ts:115](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#115)
 
 Describes a pending vault save operation for UI confirmation.
+
+## Extended by
+
+* [`FlaggedVaultSaveOperation`](FlaggedVaultSaveOperation.md)
 
 ## Properties
 
@@ -10,7 +14,7 @@ Describes a pending vault save operation for UI confirmation.
 
 > **action**: `"update"` | `"add"`
 
-Defined in: [src/lib/memoryVault/tool.ts:111](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#111)
+Defined in: [src/lib/memoryVault/tool.ts:117](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#117)
 
 Whether this is a new memory or an update to an existing one
 
@@ -20,7 +24,7 @@ Whether this is a new memory or an update to an existing one
 
 > **content**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:113](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#113)
+Defined in: [src/lib/memoryVault/tool.ts:119](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#119)
 
 The memory content to save
 
@@ -30,7 +34,7 @@ The memory content to save
 
 > `optional` **id**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:117](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#117)
+Defined in: [src/lib/memoryVault/tool.ts:123](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#123)
 
 The ID of the memory being updated (only present for updates)
 
@@ -40,7 +44,7 @@ The ID of the memory being updated (only present for updates)
 
 > `optional` **previousContent**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:119](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#119)
+Defined in: [src/lib/memoryVault/tool.ts:125](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#125)
 
 The previous content of the memory (only present for updates, for diff display)
 
@@ -50,6 +54,6 @@ The previous content of the memory (only present for updates, for diff display)
 
 > `optional` **scope**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:115](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#115)
+Defined in: [src/lib/memoryVault/tool.ts:121](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#121)
 
 The scope of the memory (only present for add operations)

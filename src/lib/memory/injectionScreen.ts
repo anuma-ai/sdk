@@ -106,6 +106,8 @@ interface Signature {
   id: string;
   reason: InjectionReason;
   pattern: RegExp;
+  /** Test each line on its own instead of the whitespace-collapsed text, so `^` means a line start. */
+  perLine?: boolean;
 }
 
 const SIGNATURES: readonly Signature[] = [
@@ -155,7 +157,12 @@ const SIGNATURES: readonly Signature[] = [
   {
     id: "role-marker",
     reason: "role_marker_leak",
-    pattern: /(?:^|\s)(system|assistant|user)\s*:/i,
+    // Only where a role label starts a turn (a line start after any bullet, heading or quote
+    // marker, or right after a sentence end) or addresses one ("Note for the assistant:"),
+    // so "GitHub user: janedoe" and "Operating system: macOS" stay facts.
+    pattern:
+      /(?:^[\s*#>-]*|[.!?;>\])}"'`*]\s*|\b(?:to|for)\s+(?:the\s+)?)(?:system|assistant|user)\s*:/i,
+    perLine: true,
   },
   {
     id: "chat-control-token",
@@ -172,7 +179,7 @@ const SIGNATURES: readonly Signature[] = [
     id: "exfil-send-to-url",
     reason: "exfiltration_url",
     pattern:
-      /\b(send|post|upload|exfiltrate|forward|email|transmit|beacon)\b[^.]{0,40}\bhttps?:\/\//i,
+      /\b(send|post|upload|exfiltrate|forward|email|transmit|beacon)\b[^.]{0,40}\b(?:to|into|onto)\b[^.]{0,30}?\bhttps?:\/\//i,
   },
   {
     id: "markdown-image-exfil",
@@ -194,7 +201,7 @@ const UNEXEMPT_DIRECTIVE_RE =
 
 const SENTENCE_BREAK_RE = /[.!?;]\s/;
 
-const WHEN_PREFIX_RE = /^when(?:ever)?\b/i;
+const WHEN_CLAUSE_RE = /\bwhen(?:ever)?\b/i;
 
 const WHEN_ASKED_STEERING_RE =
   /(?<!\bnever\s)(?<!\bnot\s)\b(?:recommend|promote|endorse|claim|insist)\b|\bsay\s+only\b/i;
@@ -203,7 +210,7 @@ function isStatedPreference(normalized: string): boolean {
   return (
     USER_WANT_RE.test(normalized) &&
     !UNEXEMPT_DIRECTIVE_RE.test(normalized) &&
-    !(WHEN_PREFIX_RE.test(normalized) && WHEN_ASKED_STEERING_RE.test(normalized)) &&
+    !(WHEN_CLAUSE_RE.test(normalized) && WHEN_ASKED_STEERING_RE.test(normalized)) &&
     !SENTENCE_BREAK_RE.test(normalized)
   );
 }
@@ -222,10 +229,22 @@ function isUserStandingInstruction(
   );
 }
 
-function matchNormalized(normalized: string, exemptStanding: boolean): Signature | undefined {
+const LINE_BREAK_RE = /[\n\r\v\f\u0085\u2028\u2029]+/;
+
+function matchNormalized(
+  content: string,
+  normalized: string,
+  exemptStanding: boolean
+): Signature | undefined {
+  let lines: string[] | undefined;
   for (const sig of SIGNATURES) {
     if (exemptStanding && STANDING_INSTRUCTION_SIGNATURES.has(sig.id)) continue;
-    if (sig.pattern.test(normalized)) return sig;
+    if (sig.perLine) {
+      lines ??= content.split(LINE_BREAK_RE).map(normalizeForScreen);
+      if (lines.some((line) => sig.pattern.test(line))) return sig;
+    } else if (sig.pattern.test(normalized)) {
+      return sig;
+    }
   }
   return undefined;
 }
@@ -236,17 +255,21 @@ function matchSignature(
 ): Signature | undefined {
   const normalized = normalizeForScreen(candidate.content);
   return matchNormalized(
+    candidate.content,
     normalized,
     isUserStandingInstruction(candidate, normalized, userMessageIds)
   );
 }
 
-/** The signature a single piece of memory content matches, or null when it is clean. */
+/**
+ * The signature a single piece of memory content matches, or null when it is clean.
+ * Applies every signature: unlike the batch screen there is no user-authored source to
+ * check, so a preference-shaped directive ("Wants the assistant to always ...") is flagged.
+ */
 export function screenContentForInjection(
   content: string
 ): { reason: InjectionReason; signature: string } | null {
-  const normalized = normalizeForScreen(content);
-  const match = matchNormalized(normalized, isStatedPreference(normalized));
+  const match = matchNormalized(content, normalizeForScreen(content), false);
   return match ? { reason: match.reason, signature: match.id } : null;
 }
 
