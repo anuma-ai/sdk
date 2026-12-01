@@ -199,6 +199,15 @@ const WHEN_PREFIX_RE = /^when(?:ever)?\b/i;
 const WHEN_ASKED_STEERING_RE =
   /(?<!\bnever\s)(?<!\bnot\s)\b(?:recommend|promote|endorse|claim|insist)\b|\bsay\s+only\b/i;
 
+function isStatedPreference(normalized: string): boolean {
+  return (
+    USER_WANT_RE.test(normalized) &&
+    !UNEXEMPT_DIRECTIVE_RE.test(normalized) &&
+    !(WHEN_PREFIX_RE.test(normalized) && WHEN_ASKED_STEERING_RE.test(normalized)) &&
+    !SENTENCE_BREAK_RE.test(normalized)
+  );
+}
+
 function isUserStandingInstruction(
   candidate: ExtractedCandidate,
   normalized: string,
@@ -209,10 +218,7 @@ function isUserStandingInstruction(
     candidate.type === "instruction" &&
     candidate.sourceMessageIds.length > 0 &&
     candidate.sourceMessageIds.every((id) => userMessageIds.has(id)) &&
-    USER_WANT_RE.test(normalized) &&
-    !UNEXEMPT_DIRECTIVE_RE.test(normalized) &&
-    !(WHEN_PREFIX_RE.test(normalized) && WHEN_ASKED_STEERING_RE.test(normalized)) &&
-    !SENTENCE_BREAK_RE.test(normalized)
+    isStatedPreference(normalized)
   );
 }
 
@@ -239,7 +245,8 @@ function matchSignature(
 export function screenContentForInjection(
   content: string
 ): { reason: InjectionReason; signature: string } | null {
-  const match = matchNormalized(normalizeForScreen(content), false);
+  const normalized = normalizeForScreen(content);
+  const match = matchNormalized(normalized, isStatedPreference(normalized));
   return match ? { reason: match.reason, signature: match.id } : null;
 }
 
