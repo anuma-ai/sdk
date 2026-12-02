@@ -1,6 +1,6 @@
 # UseChatStorageOptions
 
-Defined in: [src/react/useChatStorage.ts:566](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#566)
+Defined in: [src/react/useChatStorage.ts:567](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#567)
 
 Options for useChatStorage hook (React version)
 
@@ -16,7 +16,7 @@ Extends base options with apiType support.
 
 > `optional` **activeToolSets**: `string`\[]
 
-Defined in: [src/react/useChatStorage.ts:677](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#677)
+Defined in: [src/react/useChatStorage.ts:678](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#678)
 
 Tool set names that should expand unconditionally for this request,
 bypassing the anchor-similarity check. Use when conversation state
@@ -37,7 +37,7 @@ Names must match a set's `name` from `BUILT_IN_TOOL_SETS` or
 
 > `optional` **apiType**: `ApiType`
 
-Defined in: [src/react/useChatStorage.ts:588](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#588)
+Defined in: [src/react/useChatStorage.ts:589](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#589)
 
 Which API endpoint to use. Default: "responses"
 
@@ -85,7 +85,7 @@ true
 
 > `optional` **autoFlushOnKeyAvailable**: `boolean`
 
-Defined in: [src/react/useChatStorage.ts:650](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#650)
+Defined in: [src/react/useChatStorage.ts:651](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#651)
 
 Automatically flush queued operations when the encryption key becomes
 available. Requires `enableQueue` to be true.
@@ -102,7 +102,7 @@ true
 
 > `optional` **background**: `boolean`
 
-Defined in: [src/react/useChatStorage.ts:573](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#573)
+Defined in: [src/react/useChatStorage.ts:574](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#574)
 
 Keep a resumable generation running when the request fails or the hook unmounts.
 Portal stores the answer of a turn that finishes with no client attached.
@@ -183,7 +183,7 @@ Title for auto-created conversations (default: "New conversation")
 
 > `optional` **detachedTools**: `ToolConfig`\[]
 
-Defined in: [src/react/useChatStorage.ts:580](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#580)
+Defined in: [src/react/useChatStorage.ts:581](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#581)
 
 Device tools that can finish a turn the portal completed while the device was away: their
 executors run when that answer is stored. Pass the display tools and the memory save tool.
@@ -194,7 +194,7 @@ executors run when that answer is stored. Pass the display tools and the memory 
 
 > `optional` **embeddedWalletSigner**: [`EmbeddedWalletSignerFn`](../type-aliases/EmbeddedWalletSignerFn.md)
 
-Defined in: [src/react/useChatStorage.ts:628](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#628)
+Defined in: [src/react/useChatStorage.ts:629](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#629)
 
 Function for silent signing with Privy embedded wallets.
 When provided, enables automatic encryption key derivation without
@@ -226,7 +226,7 @@ DEFAULT_API_EMBEDDING_MODEL
 
 > `optional` **enableQueue**: `boolean`
 
-Defined in: [src/react/useChatStorage.ts:643](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#643)
+Defined in: [src/react/useChatStorage.ts:644](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#644)
 
 Enable the in-memory write queue for operations when encryption key
 isn't yet available. When enabled, operations are held in memory and
@@ -244,7 +244,7 @@ true
 
 > `optional` **extraToolSets**: [`ToolSet`](ToolSet.md)\[]
 
-Defined in: [src/react/useChatStorage.ts:661](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#661)
+Defined in: [src/react/useChatStorage.ts:662](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#662)
 
 Additional tool sets to apply on top of the built-in ones (app-generation,
 slides, github). When any anchor tool in a custom set is selected by
@@ -456,7 +456,7 @@ Function to retrieve the auth token for API requests
 
 > `optional` **getWalletAddress**: () => `Promise`<`string` | `null`>
 
-Defined in: [src/react/useChatStorage.ts:635](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#635)
+Defined in: [src/react/useChatStorage.ts:636](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#636)
 
 Async function that returns the wallet address when available.
 Used for polling during Privy embedded wallet initialization.
@@ -486,7 +486,7 @@ Run lifecycle hooks for telemetry and tracing, for example from `createMetricsHo
 
 > `optional` **inbox**: [`VaultInbox`](VaultInbox.md)
 
-Defined in: [src/react/useChatStorage.ts:575](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#575)
+Defined in: [src/react/useChatStorage.ts:576](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#576)
 
 The vault inbox that receives answers finished while no client was attached.
 
@@ -783,7 +783,7 @@ Use this to show activity indicators like "Searching..." in the UI.
 
 > `optional` **onStreamMeta**: (`meta`: [`StreamResumeHandle`](../type-aliases/StreamResumeHandle.md) & `object`) => `void`
 
-Defined in: [src/react/useChatStorage.ts:582](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#582)
+Defined in: [src/react/useChatStorage.ts:583](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#583)
 
 Stream handle for each HTTP round, including client-tool continuations.
 
@@ -909,7 +909,7 @@ Use for live preview of artifacts (HTML, slides) being generated.
 
 > `optional` **onToolSelection**: (`info`: `object`) => `void`
 
-Defined in: [src/react/useChatStorage.ts:597](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#597)
+Defined in: [src/react/useChatStorage.ts:598](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#598)
 
 Called once per `sendMessage` with the user prompt and the FINAL tool
 selection — after semantic filtering, tool-set expansion, and exclusions;
@@ -1030,7 +1030,7 @@ a custom one matching `PromptPreProcessor`.
 
 > `optional` **resumable**: `boolean`
 
-Defined in: [src/react/useChatStorage.ts:568](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#568)
+Defined in: [src/react/useChatStorage.ts:569](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#569)
 
 Opt into the portal stream buffer for every generated round.
 
@@ -1076,7 +1076,7 @@ DeferLoadingConfig.
 
 > `optional` **signMessage**: [`SignMessageFn`](../type-aliases/SignMessageFn.md)
 
-Defined in: [src/react/useChatStorage.ts:621](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#621)
+Defined in: [src/react/useChatStorage.ts:622](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#622)
 
 Function to sign a message for encryption key derivation.
 Typically from Privy's useSignMessage hook.
@@ -1128,7 +1128,7 @@ remembered at every call site is one bad send away from leaking.
 
 > `optional` **walletAddress**: `string`
 
-Defined in: [src/react/useChatStorage.ts:614](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#614)
+Defined in: [src/react/useChatStorage.ts:615](https://github.com/anuma-ai/sdk/blob/main/src/react/useChatStorage.ts#615)
 
 Wallet address for encrypted file storage and field-level encryption.
 When provided with signMessage, all sensitive message content, conversation titles,

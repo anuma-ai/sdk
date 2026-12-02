@@ -1,6 +1,6 @@
 # SelectServerToolsForPromptOptions
 
-Defined in: [src/lib/tools/serverTools.ts:1620](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1620)
+Defined in: [src/lib/tools/serverTools.ts:1646](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1646)
 
 Options for `selectServerToolsForPrompt`.
 
@@ -10,7 +10,7 @@ Options for `selectServerToolsForPrompt`.
 
 > `optional` **activeToolSets**: `string`\[]
 
-Defined in: [src/lib/tools/serverTools.ts:1657](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1657)
+Defined in: [src/lib/tools/serverTools.ts:1683](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1683)
 
 Tool-set names that are sticky for this conversation — the same list you
 pass to `useChatStorage`'s `activeToolSets`, e.g. from
@@ -24,7 +24,7 @@ short to embed. Omit for selection from the prompt alone.
 
 > `optional` **baseUrl**: `string`
 
-Defined in: [src/lib/tools/serverTools.ts:1633](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1633)
+Defined in: [src/lib/tools/serverTools.ts:1659](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1659)
 
 Base URL for the API.
 
@@ -34,7 +34,7 @@ Base URL for the API.
 
 > `optional` **cache**: `ToolsCacheBackend`
 
-Defined in: [src/lib/tools/serverTools.ts:1642](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1642)
+Defined in: [src/lib/tools/serverTools.ts:1668](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1668)
 
 Where to read/write the cached catalog. Defaults to browser `localStorage`
 (a no-op on Node/RN); pass a backend to persist on those platforms.
@@ -45,7 +45,7 @@ Where to read/write the cached catalog. Defaults to browser `localStorage`
 
 > `optional` **cacheExpirationMs**: `number`
 
-Defined in: [src/lib/tools/serverTools.ts:1637](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1637)
+Defined in: [src/lib/tools/serverTools.ts:1663](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1663)
 
 Cache expiration in ms for the server-tools catalog fetch.
 
@@ -55,7 +55,7 @@ Cache expiration in ms for the server-tools catalog fetch.
 
 > `optional` **deferLoading**: `DeferLoadingConfig`
 
-Defined in: [src/lib/tools/serverTools.ts:1649](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1649)
+Defined in: [src/lib/tools/serverTools.ts:1675](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1675)
 
 Phase 3 defer-loading. When `enabled`, this helper skips SEMANTIC filtering to mirror
 useChatStorage's responses send path, which hands the catalog to mergeTools + tool-search. The
@@ -68,7 +68,7 @@ resolveDeferredServerTools). Omit/disabled → today's filtered selection.
 
 > `optional` **embeddingModel**: `string`
 
-Defined in: [src/lib/tools/serverTools.ts:1635](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1635)
+Defined in: [src/lib/tools/serverTools.ts:1661](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1661)
 
 Embedding model override. Falls back to the SDK default.
 
@@ -78,7 +78,7 @@ Embedding model override. Falls back to the SDK default.
 
 > `optional` **extraToolSets**: [`ToolSet`](ToolSet.md)\[]
 
-Defined in: [src/lib/tools/serverTools.ts:1663](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1663)
+Defined in: [src/lib/tools/serverTools.ts:1689](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1689)
 
 The caller's sets beyond [BUILT\_IN\_TOOL\_SETS](../variables/BUILT_IN_TOOL_SETS.md) — the same list you pass
 to `useChatStorage`'s `extraToolSets` — so a custom set named in
@@ -90,7 +90,7 @@ to `useChatStorage`'s `extraToolSets` — so a custom set named in
 
 > **getToken**: () => `Promise`<`string` | `null`>
 
-Defined in: [src/lib/tools/serverTools.ts:1631](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1631)
+Defined in: [src/lib/tools/serverTools.ts:1657](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1657)
 
 Function that resolves an auth token (Bearer).
 
@@ -104,7 +104,7 @@ Function that resolves an auth token (Bearer).
 
 > **prompt**: `string`
 
-Defined in: [src/lib/tools/serverTools.ts:1622](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1622)
+Defined in: [src/lib/tools/serverTools.ts:1648](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1648)
 
 User prompt to match tools against.
 
@@ -114,7 +114,7 @@ User prompt to match tools against.
 
 > `optional` **serverToolsFilter**: `string`\[] | [`ServerToolsFilterFunction`](../type-aliases/ServerToolsFilterFunction.md)
 
-Defined in: [src/lib/tools/serverTools.ts:1629](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1629)
+Defined in: [src/lib/tools/serverTools.ts:1655](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1655)
 
 Filter to apply: either a function (called with the prompt embedding +
 full catalog) or a static list of tool names. Same shape `useChatStorage`

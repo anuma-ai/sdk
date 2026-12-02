@@ -55,6 +55,7 @@ export {
   type ToolSet,
   toolSetSystemPrompts,
   withActiveToolSetServerTools,
+  withIncludedServerTools,
 } from "./serverTools";
 export {
   buildConnectorGuidance,

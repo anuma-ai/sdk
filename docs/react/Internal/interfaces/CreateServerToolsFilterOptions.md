@@ -1,6 +1,6 @@
 # CreateServerToolsFilterOptions
 
-Defined in: [src/lib/tools/serverTools.ts:1389](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1389)
+Defined in: [src/lib/tools/serverTools.ts:1415](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1415)
 
 Options for createServerToolsFilter.
 
@@ -10,7 +10,7 @@ Options for createServerToolsFilter.
 
 > `optional` **excludeTools**: `Iterable`<`string`, `any`, `any`>
 
-Defined in: [src/lib/tools/serverTools.ts:1397](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1397)
+Defined in: [src/lib/tools/serverTools.ts:1423](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1423)
 
 Tool names to always drop from results, even when they match.
 
@@ -20,7 +20,7 @@ Tool names to always drop from results, even when they match.
 
 > `optional` **matchOptions**: [`ToolMatchOptions`](ToolMatchOptions.md)
 
-Defined in: [src/lib/tools/serverTools.ts:1399](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1399)
+Defined in: [src/lib/tools/serverTools.ts:1425](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1425)
 
 Options forwarded to `findMatchingTools`.
 
@@ -30,7 +30,7 @@ Options forwarded to `findMatchingTools`.
 
 > `optional` **toolSets**: [`ToolSet`](ToolSet.md)\[]
 
-Defined in: [src/lib/tools/serverTools.ts:1395](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1395)
+Defined in: [src/lib/tools/serverTools.ts:1421](https://github.com/anuma-ai/sdk/blob/main/src/lib/tools/serverTools.ts#1421)
 
 Tool sets to expand additively. When any anchor scores at or above the
 set's `anchorMinSimilarity`, all members are included alongside the
