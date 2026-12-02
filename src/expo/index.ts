@@ -667,6 +667,7 @@ export {
   type VaultWriteInput,
   type VaultWriteOrigin,
   type VaultWriteOutcome,
+  vaultWriteProvenance,
 } from "../lib/memoryVault";
 export type {
   MessageRedactionResult,

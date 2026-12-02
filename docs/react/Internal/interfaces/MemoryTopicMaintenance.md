@@ -1,6 +1,6 @@
 # MemoryTopicMaintenance
 
-Defined in: [src/lib/memory/store/types.ts:220](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#220)
+Defined in: [src/lib/memory/store/types.ts:222](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#222)
 
 Topic-extraction upkeep for either backend. On a remote store `pending` carries ids only, the
 other backlog lists are always empty, and `relinkTopics` / `backfillTopics` do nothing.
@@ -15,7 +15,7 @@ other backlog lists are always empty, and `relinkTopics` / `backfillTopics` do n
 
 > **backfillTopics**(`memoryIds`: readonly `string`\[]): `Promise`<`string`\[]>
 
-Defined in: [src/lib/memory/store/types.ts:237](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#237)
+Defined in: [src/lib/memory/store/types.ts:239](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#239)
 
 Fill `topics` on pre-v42 rows from their existing links. Returns the ids filled.
 
@@ -54,7 +54,7 @@ readonly `string`\[]
 
 > **extractTopics**(`memoryIds`: readonly `string`\[], `options`: [`TopicExtractOptions`](TopicExtractOptions.md) & `object`): `Promise`<[`TopicExtractionRunResult`](TopicExtractionRunResult.md)>
 
-Defined in: [src/lib/memory/store/types.ts:224](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#224)
+Defined in: [src/lib/memory/store/types.ts:226](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#226)
 
 LLM topic extraction + link + stamp for these memories.
 
@@ -105,7 +105,7 @@ readonly `string`\[]
 
 > **getTopicBacklog**(`options?`: `object`): `Promise`<[`MemoryTopicBacklog`](MemoryTopicBacklog.md)>
 
-Defined in: [src/lib/memory/store/types.ts:222](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#222)
+Defined in: [src/lib/memory/store/types.ts:224](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#224)
 
 One page of the topic-extraction backlog, edited or outdated rows first.
 
@@ -156,7 +156,7 @@ One page of the topic-extraction backlog, edited or outdated rows first.
 
 > **relinkTopics**(`memoryIds`: readonly `string`\[]): `Promise`<`string`\[]>
 
-Defined in: [src/lib/memory/store/types.ts:235](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#235)
+Defined in: [src/lib/memory/store/types.ts:237](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#237)
 
 Rebuild the local link index from each row's synced `topics`. Returns the ids relinked.
 
@@ -195,7 +195,7 @@ readonly `string`\[]
 
 > **stampTopicsExtracted**(`memoryIds`: readonly `string`\[], `extractedAt`: `number`, `version?`: `number`): `Promise`<`string`\[]>
 
-Defined in: [src/lib/memory/store/types.ts:229](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#229)
+Defined in: [src/lib/memory/store/types.ts:231](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#231)
 
 Grandfather already-linked rows without an LLM call. Returns the ids stamped.
 

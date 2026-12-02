@@ -302,6 +302,23 @@ describe("createLocalMemoryStore parity with the raw ops", () => {
     });
   });
 
+  it("stores the source and turn ids an edit carries", async () => {
+    const store = createLocalMemoryStore({ database: makeDatabase(), embeddingOptions });
+    const memory = await store.create({ content: "Trusts Acme" });
+    expect(memory.source).toBe("manual");
+
+    const edited = await store.update(memory.uniqueId, {
+      content: "Trusts Initech",
+      source: "assistant",
+      sourceChunkIds: ["msg_user", "msg_reply"],
+    });
+
+    expect(edited).toMatchObject({
+      source: "assistant",
+      sourceChunkIds: ["msg_user", "msg_reply"],
+    });
+  });
+
   it("never lands a re-embed for content an edit has since replaced", async () => {
     const { store, vaultCtx } = setup();
     const { uniqueId } = await store.create({ content: "Commutes by bike" });

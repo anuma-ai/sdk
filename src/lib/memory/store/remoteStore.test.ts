@@ -664,6 +664,24 @@ describe("remote MemoryStore", () => {
     );
   });
 
+  it("stores the source and turn ids an edit carries", async () => {
+    const { store, server, keys } = await remoteStore();
+    const m = await store.create({ content: "Trusts Acme", embedding: axis(0) });
+
+    await store.update(m.uniqueId, {
+      content: "Trusts Initech",
+      source: "assistant-web",
+      sourceChunkIds: ["msg_user", "msg_reply"],
+    });
+
+    const fresh = (await remoteStore(server, keys)).store;
+    expect(await fresh.get(m.uniqueId)).toMatchObject({
+      content: "Trusts Initech",
+      source: "assistant-web",
+      sourceChunkIds: ["msg_user", "msg_reply"],
+    });
+  });
+
   it("sends the switch with the read version and retries a stale one once", async () => {
     const { store, server } = await remoteStore();
     const m = await store.create({ content: "Likes green tea", embedding: axis(0) });

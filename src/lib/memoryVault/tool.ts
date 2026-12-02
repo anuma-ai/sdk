@@ -5,6 +5,7 @@ import {
   getVaultMemoryOp,
   updateVaultMemoryOp,
 } from "../db/memoryVault/operations";
+import type { StoredVaultMemory } from "../db/memoryVault/types";
 import type { MemoryStore } from "../memory/store/types";
 import type { EmbeddingOptions } from "../memoryEngine/types";
 import { eagerEmbedContent, type VaultEmbeddingCache } from "./searchTool";
@@ -90,6 +91,18 @@ function originOf(context: ToolExecutionContext | undefined): VaultWriteOrigin {
   return {
     messageIds: context?.messageIds ?? [],
     readExternalContent: (context?.serverTools?.length ?? 0) > 0 || context?.preProcessed === true,
+  };
+}
+
+function rewriteProvenance(
+  existing: Pick<StoredVaultMemory, "sourceChunkIds">,
+  origin: VaultWriteOrigin
+): { source: string; sourceChunkIds?: string[] } {
+  const { source, sourceChunkIds } = vaultWriteProvenance({ origin });
+  if (!sourceChunkIds) return { source };
+  return {
+    source,
+    sourceChunkIds: [...new Set([...(existing.sourceChunkIds ?? []), ...sourceChunkIds])],
   };
 }
 
@@ -267,10 +280,11 @@ export function createMemoryVaultTool(
             type: "string",
             enum: [...MANUAL_FACT_TYPES],
             description:
-              "Optional classification of the memory: identity, preference, relationship, " +
-              "plan, ongoing_context, constraint, or other. Omit if unsure — it defaults to " +
-              "untyped. The type is used only for organization and retrieval; memories saved " +
-              "with this tool are never auto-archived by decay regardless of type.",
+              "Classification of the memory, which also sets how long it is kept: identity, " +
+              "preference, relationship, and constraint are never auto-archived; plan and " +
+              "ongoing_context are auto-archived about 30 days after their last save or " +
+              "update; other, or no type, about 180 days. Set it whenever you can tell, " +
+              "because an untyped lasting fact ages out on the 180-day schedule.",
           },
           ...(folderNames.length > 0 && {
             folderName: {
@@ -302,26 +316,25 @@ export function createMemoryVaultTool(
 
           try {
             const isUpdate = !!id;
-            let previousContent: string | undefined;
+            let existing: StoredVaultMemory | null = null;
 
             const scope = options?.scope ?? "private";
 
             if (isUpdate) {
-              const existing = store ? await store.get(id) : await getVaultMemoryOp(ctx!, id);
+              existing = store ? await store.get(id) : await getVaultMemoryOp(ctx!, id);
               if (!existing) {
                 return `Error: Memory with ID "${id}" not found. Creating a new memory instead would require a separate call without an ID.`;
               }
               if (isSharedScope(existing.scope) !== isSharedScope(scope)) {
                 return `Error: Memory "${id}" belongs to a different scope than this conversation and cannot be updated from here. It was not modified. To record this fact, save it as a new memory without an ID.`;
               }
-              previousContent = existing.content;
             }
 
             const operation: VaultSaveOperation = {
               action: isUpdate ? "update" : "add",
               content,
               ...(!isUpdate && { scope }),
-              ...(isUpdate && { id, previousContent }),
+              ...(existing && { id, previousContent: existing.content }),
             };
 
             if (options?.onSave && !context?.detached) {
@@ -333,22 +346,25 @@ export function createMemoryVaultTool(
               }
             }
 
-            if (isUpdate && store) {
+            const origin = originOf(context);
+            if (isUpdate && existing && store) {
               const updated = await store.update(id, {
                 content,
                 ...(factType !== undefined && { factType }),
+                ...rewriteProvenance(existing, origin),
               });
               if (!updated) {
                 return `Error: Failed to update memory "${id}".`;
               }
               return `Memory updated successfully (ID: ${updated.uniqueId}).`;
-            } else if (isUpdate) {
+            } else if (isUpdate && existing) {
               const folderId = folderName ? options?.folderMap?.get(folderName) : undefined;
               const updated = await updateVaultMemoryOp(ctx!, id, {
                 content,
                 embedding: null,
                 folderId,
                 ...(factType !== undefined && { factType }),
+                ...rewriteProvenance(existing, origin),
               });
               if (!updated) {
                 return `Error: Failed to update memory "${id}".`;
@@ -367,7 +383,6 @@ export function createMemoryVaultTool(
               return `Memory updated successfully (ID: ${updated.uniqueId}).`;
             } else {
               const folderId = folderName ? options?.folderMap?.get(folderName) : undefined;
-              const origin = originOf(context);
               if (options?.write) {
                 const input: VaultWriteInput = {
                   content,

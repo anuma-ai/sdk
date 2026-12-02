@@ -1,6 +1,6 @@
 # MemoryStore
 
-Defined in: [src/lib/memory/store/types.ts:281](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#281)
+Defined in: [src/lib/memory/store/types.ts:283](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#283)
 
 One user's memories, pitched at what the apps do with them rather than at
 the storage ops underneath. Two backends are intended: the on-device
@@ -25,7 +25,7 @@ not owned by this store's user; they don't throw for it.
 
 > `readonly` `optional` **decay**: [`MemoryDecay`](MemoryDecay.md)
 
-Defined in: [src/lib/memory/store/types.ts:355](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#355)
+Defined in: [src/lib/memory/store/types.ts:357](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#357)
 
 Rule-based decay, available without the local-only [MemoryMaintenance](MemoryMaintenance.md).
 
@@ -35,7 +35,7 @@ Rule-based decay, available without the local-only [MemoryMaintenance](MemoryMai
 
 > `readonly` **factSource**: `RecallFactSource`
 
-Defined in: [src/lib/memory/store/types.ts:338](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#338)
+Defined in: [src/lib/memory/store/types.ts:340](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#340)
 
 The fact lane of `recall`, for callers that fuse it with other lanes such as conversation chunks.
 
@@ -45,7 +45,7 @@ The fact lane of `recall`, for callers that fuse it with other lanes such as con
 
 > `optional` **maintenance**: [`MemoryMaintenance`](MemoryMaintenance.md)
 
-Defined in: [src/lib/memory/store/types.ts:353](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#353)
+Defined in: [src/lib/memory/store/types.ts:355](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#355)
 
 TRANSITIONAL — see [MemoryMaintenance](MemoryMaintenance.md). Absent on a remote backend.
 
@@ -55,7 +55,7 @@ TRANSITIONAL — see [MemoryMaintenance](MemoryMaintenance.md). Absent on a remo
 
 > `readonly` **masksEmbeddingInput**: `boolean`
 
-Defined in: [src/lib/memory/store/types.ts:340](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#340)
+Defined in: [src/lib/memory/store/types.ts:342](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#342)
 
 True when the store was built with `embeddingOptions.maskInput`, so every embedding request it makes is masked.
 
@@ -65,7 +65,7 @@ True when the store was built with `embeddingOptions.maskInput`, so every embedd
 
 > `readonly` **topicMaintenance**: [`MemoryTopicMaintenance`](MemoryTopicMaintenance.md)
 
-Defined in: [src/lib/memory/store/types.ts:357](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#357)
+Defined in: [src/lib/memory/store/types.ts:359](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#359)
 
 Topic-extraction upkeep, available on every backend.
 
@@ -75,7 +75,7 @@ Topic-extraction upkeep, available on every backend.
 
 > **addTopics**(`memoryId`: `string`, `topics`: readonly [`EntityInput`](../type-aliases/EntityInput.md)\[], `options?`: `object`): `Promise`<[`StoredEntity`](StoredEntity.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:316](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#316)
+Defined in: [src/lib/memory/store/types.ts:318](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#318)
 
 Add topics alongside the existing ones (auto-tagging stays on).
 
@@ -174,7 +174,7 @@ readonly [`EntityInput`](../type-aliases/EntityInput.md)\[]
 
 > **archive**(`id`: `string`): `Promise`<`boolean`>
 
-Defined in: [src/lib/memory/store/types.ts:311](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#311)
+Defined in: [src/lib/memory/store/types.ts:313](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#313)
 
 **Parameters**
 
@@ -211,7 +211,7 @@ Defined in: [src/lib/memory/store/types.ts:311](https://github.com/anuma-ai/sdk/
 
 > `optional` **counts**(): `Promise`<[`MemoryCounts`](MemoryCounts.md)>
 
-Defined in: [src/lib/memory/store/types.ts:287](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#287)
+Defined in: [src/lib/memory/store/types.ts:289](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#289)
 
 Metadata-only counts for the live, archived and quarantined lists.
 
@@ -225,7 +225,7 @@ Metadata-only counts for the live, archived and quarantined lists.
 
 > **create**(`input`: [`MemoryCreate`](../type-aliases/MemoryCreate.md)): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)>
 
-Defined in: [src/lib/memory/store/types.ts:303](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#303)
+Defined in: [src/lib/memory/store/types.ts:305](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#305)
 
 Manual save; missing embeddings are filled in the background.
 
@@ -264,7 +264,7 @@ Manual save; missing embeddings are filled in the background.
 
 > **createMany**(`inputs`: [`MemoryCreate`](../type-aliases/MemoryCreate.md)\[]): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:305](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#305)
+Defined in: [src/lib/memory/store/types.ts:307](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#307)
 
 One write for a batch of manual saves; migration/restore uses lower-level operations.
 
@@ -303,7 +303,7 @@ One write for a batch of manual saves; migration/restore uses lower-level operat
 
 > `optional` **createTopic**(`name`: `string`): `Promise`<`string` | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:283](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#283)
+Defined in: [src/lib/memory/store/types.ts:285](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#285)
 
 Creates an account-scoped topic without requiring a memory.
 
@@ -342,7 +342,7 @@ Creates an account-scoped topic without requiring a memory.
 
 > **delete**(`id`: `string`): `Promise`<`boolean`>
 
-Defined in: [src/lib/memory/store/types.ts:308](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#308)
+Defined in: [src/lib/memory/store/types.ts:310](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#310)
 
 Soft delete; also drops the memory's topic links.
 
@@ -381,7 +381,7 @@ Soft delete; also drops the memory's topic links.
 
 > **get**(`id`: `string`): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:290](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#290)
+Defined in: [src/lib/memory/store/types.ts:292](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#292)
 
 **Parameters**
 
@@ -418,7 +418,7 @@ Defined in: [src/lib/memory/store/types.ts:290](https://github.com/anuma-ai/sdk/
 
 > `optional` **importTopics**(`topics`: readonly `object`\[]): `Promise`<`void`>
 
-Defined in: [src/lib/memory/store/types.ts:285](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#285)
+Defined in: [src/lib/memory/store/types.ts:287](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#287)
 
 Imports local topic metadata without replacing server entries or tombstones.
 
@@ -457,7 +457,7 @@ readonly `object`\[]
 
 > **list**(`options?`: [`MemoryListOptions`](MemoryListOptions.md)): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:289](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#289)
+Defined in: [src/lib/memory/store/types.ts:291](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#291)
 
 Memories newest-first, decrypted, WITH `embedding` (Memory Graph edges read it).
 
@@ -496,7 +496,7 @@ Memories newest-first, decrypted, WITH `embedding` (Memory Graph edges read it).
 
 > **listArchived**(): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:292](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#292)
+Defined in: [src/lib/memory/store/types.ts:294](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#294)
 
 Decay-archived memories (not deleted, quarantined or superseded), most recently archived first.
 
@@ -510,7 +510,7 @@ Decay-archived memories (not deleted, quarantined or superseded), most recently 
 
 > **listProjections**(`options?`: [`MemoryListOptions`](MemoryListOptions.md)): `Promise`<[`VaultMemoryProjection`](VaultMemoryProjection.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:300](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#300)
+Defined in: [src/lib/memory/store/types.ts:302](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#302)
 
 The memories [MemoryStore.list](#list) would return, without decrypting content.
 
@@ -549,7 +549,7 @@ The memories [MemoryStore.list](#list) would return, without decrypting content.
 
 > **listTopics**(): `Promise`<[`MemoryTopic`](MemoryTopic.md)\[]>
 
-Defined in: [src/lib/memory/store/types.ts:298](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#298)
+Defined in: [src/lib/memory/store/types.ts:300](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#300)
 
 Every topic by canonical name, with its kind and linked-memory count.
 
@@ -563,7 +563,7 @@ Every topic by canonical name, with its kind and linked-memory count.
 
 > **memoriesByTopics**(`names`: readonly `string`\[]): `Promise`<`Map`<`string`, `Set`<`string`>>>
 
-Defined in: [src/lib/memory/store/types.ts:294](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#294)
+Defined in: [src/lib/memory/store/types.ts:296](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#296)
 
 Memory id → which of `names` it is linked to. Names are matched case-insensitively.
 
@@ -602,7 +602,7 @@ readonly `string`\[]
 
 > **recall**(`query`: `string`, `options?`: [`MemoryRecallOptions`](../type-aliases/MemoryRecallOptions.md)): `Promise`<[`RecallResult`](RecallResult.md)>
 
-Defined in: [src/lib/memory/store/types.ts:335](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#335)
+Defined in: [src/lib/memory/store/types.ts:337](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#337)
 
 **Parameters**
 
@@ -651,7 +651,7 @@ Defined in: [src/lib/memory/store/types.ts:335](https://github.com/anuma-ai/sdk/
 
 > `optional` **recordRecalls**(`memoryIds`: readonly `string`\[]): `Promise`<`void`>
 
-Defined in: [src/lib/memory/store/types.ts:333](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#333)
+Defined in: [src/lib/memory/store/types.ts:335](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#335)
 
 Count one answer for each memory in `memoryIds`; call it once after the answer finishes, with the pre-retrieved ids plus any the memory tool recalled during it, so stopped and failed answers are not counted.
 
@@ -690,7 +690,7 @@ readonly `string`\[]
 
 > `optional` **repairEmbeddings**(`options?`: [`EmbeddingRepairOptions`](EmbeddingRepairOptions.md)): `Promise`<[`EmbeddingRepairResult`](EmbeddingRepairResult.md)>
 
-Defined in: [src/lib/memory/store/types.ts:350](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#350)
+Defined in: [src/lib/memory/store/types.ts:352](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#352)
 
 Re-embeds memories the backend cannot rank with the current model. Absent where recall re-embeds lazily.
 
@@ -729,7 +729,7 @@ Re-embeds memories the backend cannot rank with the current model. Absent where 
 
 > **restore**(`id`: `string`): `Promise`<`boolean`>
 
-Defined in: [src/lib/memory/store/types.ts:312](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#312)
+Defined in: [src/lib/memory/store/types.ts:314](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#314)
 
 **Parameters**
 
@@ -766,7 +766,7 @@ Defined in: [src/lib/memory/store/types.ts:312](https://github.com/anuma-ai/sdk/
 
 > **retain**(`content`: `string`, `options?`: [`MemoryRetainOptions`](../type-aliases/MemoryRetainOptions.md)): `Promise`<[`RetainResult`](RetainResult.md)>
 
-Defined in: [src/lib/memory/store/types.ts:336](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#336)
+Defined in: [src/lib/memory/store/types.ts:338](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#338)
 
 **Parameters**
 
@@ -815,7 +815,7 @@ Defined in: [src/lib/memory/store/types.ts:336](https://github.com/anuma-ai/sdk/
 
 > `optional` **setEnabled**(`id`: `string`, `enabled`: `boolean`): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:331](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#331)
+Defined in: [src/lib/memory/store/types.ts:333](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#333)
 
 Switch a memory on or off for answers; a switched-off memory stays listed but is never recalled.
 
@@ -866,7 +866,7 @@ Switch a memory on or off for answers; a switched-off memory stays listed but is
 
 > **setTopics**(`memoryId`: `string`, `topics`: readonly [`EntityInput`](../type-aliases/EntityInput.md)\[]): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:314](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#314)
+Defined in: [src/lib/memory/store/types.ts:316](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#316)
 
 Replace the memory's topics with a user-chosen set and stop auto-tagging it.
 
@@ -917,7 +917,7 @@ readonly [`EntityInput`](../type-aliases/EntityInput.md)\[]
 
 > **setVisibility**(`id`: `string`, `visibility`: [`VaultMemoryVisibility`](../type-aliases/VaultMemoryVisibility.md), `options?`: `object`): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:325](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#325)
+Defined in: [src/lib/memory/store/types.ts:327](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#327)
 
 **Parameters**
 
@@ -990,7 +990,7 @@ Defined in: [src/lib/memory/store/types.ts:325](https://github.com/anuma-ai/sdk/
 
 > **subscribe**(`onChange`: () => `void`, `options?`: [`MemorySubscribeOptions`](MemorySubscribeOptions.md)): () => `void`
 
-Defined in: [src/lib/memory/store/types.ts:347](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#347)
+Defined in: [src/lib/memory/store/types.ts:349](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#349)
 
 Call `onChange` after the store's memories change; re-read to see what
 changed. Does not fire for the state at subscription time — read once
@@ -1047,7 +1047,7 @@ after subscribing. Returns the unsubscribe function.
 
 > **supersede**(`id`: `string`, `supersededById`: `string`): `Promise`<`boolean`>
 
-Defined in: [src/lib/memory/store/types.ts:310](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#310)
+Defined in: [src/lib/memory/store/types.ts:312](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#312)
 
 Retire `id` behind the newer `supersededById` (both must be live and owned).
 
@@ -1098,7 +1098,7 @@ Retire `id` behind the newer `supersededById` (both must be live and owned).
 
 > **topicsByMemories**(`memoryIds`: readonly `string`\[]): `Promise`<`Map`<`string`, `Set`<`string`>>>
 
-Defined in: [src/lib/memory/store/types.ts:296](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#296)
+Defined in: [src/lib/memory/store/types.ts:298](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#298)
 
 Memory id → its canonical (lowercased) topic names. Unlinked ids are absent.
 
@@ -1137,7 +1137,7 @@ readonly `string`\[]
 
 > **update**(`id`: `string`, `patch`: [`MemoryUpdate`](../type-aliases/MemoryUpdate.md)): `Promise`<[`StoredVaultMemory`](StoredVaultMemory.md) | `null`>
 
-Defined in: [src/lib/memory/store/types.ts:306](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#306)
+Defined in: [src/lib/memory/store/types.ts:308](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#308)
 
 **Parameters**
 

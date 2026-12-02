@@ -794,6 +794,7 @@ export {
   type VaultWriteInput,
   type VaultWriteOrigin,
   type VaultWriteOutcome,
+  vaultWriteProvenance,
 } from "../lib/memoryVault";
 export type { PdfExportOptions, PdfExportProgress, PdfExportStage } from "../lib/pdf-export";
 export { exportElementToPdf, exportMarkdownToPdf, renderElementToCanvas } from "../lib/pdf-export";

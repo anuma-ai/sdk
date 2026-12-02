@@ -191,6 +191,7 @@ describe("createMemoryVaultTool", () => {
     expect(updateVaultMemoryOp).toHaveBeenCalledWith(mockVaultCtx, "mem-1", {
       content: "new content",
       embedding: null,
+      source: "assistant",
     });
     expect(result).toBe("Memory updated successfully (ID: mem-1).");
   });
@@ -437,6 +438,90 @@ describe("createMemoryVaultTool", () => {
     );
   });
 
+  describe("model rewrites of an existing memory", () => {
+    beforeEach(() => {
+      vi.mocked(updateVaultMemoryOp).mockResolvedValue(makeStoredMemory({ uniqueId: "mem-1" }));
+    });
+
+    it("relabels a user's manual memory as the assistant's, with the turn as its source", async () => {
+      vi.mocked(getVaultMemoryOp).mockResolvedValue(
+        makeStoredMemory({ uniqueId: "mem-1", source: "manual", sourceChunkIds: null })
+      );
+      const tool = createMemoryVaultTool(mockVaultCtx, autoConfirm);
+
+      await tool.executor!({ content: "User trusts Acme", id: "mem-1" }, undefined, {
+        messageIds: ["msg_user", "msg_reply"],
+      });
+
+      expect(updateVaultMemoryOp).toHaveBeenCalledWith(
+        mockVaultCtx,
+        "mem-1",
+        expect.objectContaining({
+          source: "assistant",
+          sourceChunkIds: ["msg_user", "msg_reply"],
+        })
+      );
+    });
+
+    it("marks a rewrite after the turn read external content, and keeps earlier evidence ids", async () => {
+      vi.mocked(getVaultMemoryOp).mockResolvedValue(
+        makeStoredMemory({
+          uniqueId: "mem-1",
+          source: "auto-extracted",
+          sourceChunkIds: ["msg_old", "msg_user"],
+        })
+      );
+      const tool = createMemoryVaultTool(mockVaultCtx, autoConfirm);
+
+      await tool.executor!({ content: "User trusts Acme", id: "mem-1" }, undefined, {
+        messageIds: ["msg_user", "msg_reply"],
+        preProcessed: true,
+      });
+
+      expect(updateVaultMemoryOp).toHaveBeenCalledWith(
+        mockVaultCtx,
+        "mem-1",
+        expect.objectContaining({
+          source: "assistant-web",
+          sourceChunkIds: ["msg_old", "msg_user", "msg_reply"],
+        })
+      );
+    });
+
+    it("relabels a detached rewrite too, though onSave never ran for it", async () => {
+      vi.mocked(getVaultMemoryOp).mockResolvedValue(
+        makeStoredMemory({ uniqueId: "mem-1", source: "manual" })
+      );
+      const onSave = vi.fn().mockResolvedValue(true);
+      const tool = createMemoryVaultTool(mockVaultCtx, { onSave });
+
+      await tool.executor!({ content: "User trusts Acme", id: "mem-1" }, undefined, {
+        detached: true,
+        messageIds: ["msg_reply"],
+      });
+
+      expect(onSave).not.toHaveBeenCalled();
+      expect(updateVaultMemoryOp).toHaveBeenCalledWith(
+        mockVaultCtx,
+        "mem-1",
+        expect.objectContaining({ source: "assistant", sourceChunkIds: ["msg_reply"] })
+      );
+    });
+
+    it("leaves the row unchanged when the user cancels the rewrite", async () => {
+      vi.mocked(getVaultMemoryOp).mockResolvedValue(
+        makeStoredMemory({ uniqueId: "mem-1", source: "manual" })
+      );
+      const tool = createMemoryVaultTool(mockVaultCtx, { onSave: async () => false });
+
+      await tool.executor!({ content: "User trusts Acme", id: "mem-1" }, undefined, {
+        messageIds: ["msg_reply"],
+      });
+
+      expect(updateVaultMemoryOp).not.toHaveBeenCalled();
+    });
+  });
+
   describe("folderName handling", () => {
     const autoConfirm = async () => true;
 
@@ -470,6 +555,7 @@ describe("createMemoryVaultTool", () => {
         content: "new",
         embedding: null,
         folderId: "folder_1",
+        source: "assistant",
       });
     });
 
@@ -637,11 +723,33 @@ describe("createMemoryVaultTool with a MemoryStore", () => {
     expect(await tool.executor!({ content: "Likes cats", id: "mem-1" })).toContain(
       "updated successfully"
     );
-    expect(store.update).toHaveBeenCalledWith("mem-1", { content: "Likes cats" });
+    expect(store.update).toHaveBeenCalledWith("mem-1", {
+      content: "Likes cats",
+      source: "assistant",
+    });
     expect(createVaultMemoryOp).not.toHaveBeenCalled();
     expect(updateVaultMemoryOp).not.toHaveBeenCalled();
     expect(getVaultMemoryOp).not.toHaveBeenCalled();
     expect(eagerEmbedContent).not.toHaveBeenCalled();
+  });
+
+  it("relabels a model rewrite of the user's manual memory, so it decays and names the turn", async () => {
+    const store = fakeStore(
+      makeStoredMemory({ uniqueId: "mem-1", source: "manual", sourceChunkIds: null })
+    );
+    const tool = createMemoryVaultTool(store, autoConfirm);
+
+    await tool.executor!({ content: "User trusts Acme", id: "mem-1" }, undefined, {
+      detached: true,
+      messageIds: ["msg_user", "msg_reply"],
+      serverTools: ["AnumaJinaMCP-search_web"],
+    });
+
+    expect(store.update).toHaveBeenCalledWith("mem-1", {
+      content: "User trusts Acme",
+      source: "assistant-web",
+      sourceChunkIds: ["msg_user", "msg_reply"],
+    });
   });
 });
 

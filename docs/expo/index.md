@@ -3472,6 +3472,12 @@ Re-exports [VaultWriteOutcome](../react/Internal/interfaces/VaultWriteOutcome.md
 
 ***
 
+### vaultWriteProvenance
+
+Re-exports [vaultWriteProvenance](../react/Internal/functions/vaultWriteProvenance.md)
+
+***
+
 ### VerificationSources
 
 Re-exports [VerificationSources](../react/Internal/interfaces/VerificationSources.md)
