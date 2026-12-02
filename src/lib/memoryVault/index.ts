@@ -30,6 +30,7 @@ export {
 } from "./searchTool";
 export { createMemoryVaultSearchTool } from "./searchToolExecutor";
 export type {
+  FlaggedVaultSaveOperation,
   ManualFactType,
   MemoryVaultToolOptions,
   VaultMemoryWriter,

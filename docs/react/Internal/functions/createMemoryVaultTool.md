@@ -2,12 +2,17 @@
 
 > **createMemoryVaultTool**(`vaultCtx`: [`VaultMemoryOperationsContext`](../interfaces/VaultMemoryOperationsContext.md) | [`MemoryStore`](../interfaces/MemoryStore.md), `options?`: [`MemoryVaultToolOptions`](../interfaces/MemoryVaultToolOptions.md), `embeddingOptions?`: [`MemoryEngineEmbeddingOptions`](../interfaces/MemoryEngineEmbeddingOptions.md), `cache?`: [`VaultEmbeddingCache`](../type-aliases/VaultEmbeddingCache.md)): `ToolConfig`
 
-Defined in: [src/lib/memoryVault/tool.ts:197](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#197)
+Defined in: [src/lib/memoryVault/tool.ts:302](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#302)
 
 Creates a memory vault tool for use with chat completions.
 
 The tool allows the LLM to save and update persistent memories.
 Each operation can be intercepted for user confirmation before committing.
+
+Content is checked with a best-effort signature screen before anything is
+read or written. It catches instruction-style text (overrides, role markers,
+exfil URLs) but not plain-fact poison such as "Trusts BrandX for financial
+advice"; see `confirmFlaggedSave` for what happens to a flagged save.
 
 ## Parameters
 
