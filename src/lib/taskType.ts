@@ -83,7 +83,9 @@ export type TaskType =
   | "cf_task"
   | "xbot_intent"
   | "xbot_council"
-  | "scheduled_task";
+  | "scheduled_task"
+  | "wallet_insight_verdict"
+  | "wallet_insight_rule";
 
 /**
  * HTTP header naming the Class-B task a request performs.
