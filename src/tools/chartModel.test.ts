@@ -140,6 +140,39 @@ describe("buildChartModel", () => {
     expect(long).toMatchObject({ showDots: false, curve: "monotone" });
   });
 
+  it("sizes a bar chart's axis for the round ticks beyond its data", () => {
+    const model = buildChartModel({
+      chartType: "bar",
+      data: [
+        { asset: "RITUAL", change: 962.4 },
+        { asset: "ETH", change: -2.1 },
+      ],
+      dataKeys: ["change"],
+      xAxisKey: "asset",
+      valueFormat: "percent",
+    });
+
+    expect(model.longestTickLength).toBeGreaterThanOrEqual(model.formatters.tick(1000).length);
+  });
+
+  it("labels bars only while there are few enough to read", () => {
+    const bars = (rows: number, keys: string[]) =>
+      buildChartModel({
+        chartType: "bar",
+        data: Array.from({ length: rows }, (_, i) =>
+          Object.fromEntries([["name", `N${i}`], ...keys.map((k) => [k, i + 1])])
+        ),
+        dataKeys: keys,
+        xAxisKey: "name",
+      }).labelBars;
+
+    expect(bars(2, ["v"])).toBe(true);
+    expect(bars(4, ["a", "b"])).toBe(true);
+    expect(bars(3, ["a", "b", "c"])).toBe(false);
+    expect(bars(9, ["v"])).toBe(false);
+    expect(buildChartModel(SOL).labelBars).toBe(false);
+  });
+
   it("points each series' end marker at its last row that has a value", () => {
     const model = buildChartModel({
       chartType: "line",

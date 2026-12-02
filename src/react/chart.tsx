@@ -10,6 +10,7 @@ import {
   CartesianGrid,
   Cell,
   Label,
+  LabelList,
   Line,
   LineChart,
   Pie,
@@ -335,6 +336,12 @@ const DEFAULT_COLORS = [
 ];
 
 const SURFACE = "var(--chart-surface)";
+const MIN_BAR_PX = 3;
+const BAR_LABEL_ROOM_PX = 18;
+
+function visibleBarSize(value: number | null | undefined): number {
+  return typeof value === "number" && value !== 0 ? MIN_BAR_PX : 0;
+}
 
 function paletteColor(index: number): string {
   return index < DEFAULT_COLORS.length
@@ -388,7 +395,8 @@ export function ChartCard({ data }: ChartCardProps) {
   const chartConfig = buildChartConfig(dataKeys, model.seriesLabels, colors);
   const seriesColor = (key: string) => chartConfig[key]?.color;
   const animate = !reducedMotion;
-  const { showDots, curve, hasNegative, endIndexes } = model;
+  const { showDots, curve, hasNegative, endIndexes, labelBars } = model;
+  const barLabel = (value: unknown) => (typeof value === "number" ? formatters.value(value) : "");
   const margin = { top: 8, right: 8, bottom: 0, left: 0 };
 
   const xAxis = xAxisKey && (
@@ -411,6 +419,11 @@ export function ChartCard({ data }: ChartCardProps) {
       tickMargin={4}
       tickFormatter={formatters.tick}
       domain={yDomain}
+      padding={
+        labelBars
+          ? { top: BAR_LABEL_ROOM_PX, bottom: hasNegative ? BAR_LABEL_ROOM_PX : 0 }
+          : undefined
+      }
       allowDataOverflow={false}
       width={Math.min(120, Math.max(36, model.longestTickLength * 7 + 12))}
     />
@@ -470,9 +483,21 @@ export function ChartCard({ data }: ChartCardProps) {
                   dataKey={key}
                   fill={seriesColor(key)}
                   maxBarSize={24}
+                  minPointSize={visibleBarSize}
                   radius={hasNegative ? 2 : [4, 4, 0, 0]}
                   isAnimationActive={animate}
-                />
+                >
+                  {labelBars && (
+                    <LabelList
+                      dataKey={key}
+                      position="top"
+                      offset={6}
+                      className="fill-foreground"
+                      fontSize={11}
+                      formatter={barLabel}
+                    />
+                  )}
+                </Bar>
               ))}
             </BarChart>
           ) : chartType === "line" ? (

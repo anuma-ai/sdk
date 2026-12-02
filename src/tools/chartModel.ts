@@ -29,6 +29,7 @@ export type ChartModel = {
   trend?: ChartTrend;
   title?: string;
   showDots: boolean;
+  labelBars: boolean;
   endIndexes: Record<string, number>;
   curve: "linear" | "monotone";
   hasNegative: boolean;
@@ -37,6 +38,7 @@ export type ChartModel = {
 };
 
 const DOT_LIMIT = 12;
+const LABELED_BAR_LIMIT = 8;
 const MAX_TICKS = 8;
 const MINUS = "\u2212";
 
@@ -217,7 +219,8 @@ export function buildChartModel(spec: ChartSpec): ChartModel {
           .join(" \u2013 ") || undefined
       : undefined;
   const trend = trendBase ? { ...trendBase, range } : undefined;
-  const tickSamples = [...(yDomain ?? []), ...values].map((value) => formatters.tick(value));
+  const axisExtremes = yDomain ?? (chartType === "bar" ? niceTicks([0, ...values]) : undefined);
+  const tickSamples = [...(axisExtremes ?? []), ...values].map((value) => formatters.tick(value));
   const showDots = data.length <= DOT_LIMIT;
   return {
     isTrendChart,
@@ -231,6 +234,7 @@ export function buildChartModel(spec: ChartSpec): ChartModel {
     trend,
     title: title ?? (trend ? seriesLabels[dataKeys[0]] : undefined),
     showDots,
+    labelBars: chartType === "bar" && data.length * plottedKeys.length <= LABELED_BAR_LIMIT,
     endIndexes: Object.fromEntries(plottedKeys.map((key) => [key, lastValueIndex(data, key)])),
     curve: showDots ? "linear" : "monotone",
     hasNegative: values.some((value) => value < 0),
