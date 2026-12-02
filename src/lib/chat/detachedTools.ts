@@ -90,13 +90,21 @@ function deferredToolCalls(response: ApiResponse): PendingCall[] {
     }));
 }
 
+/** The turn a detached answer belongs to, as its executors see it. */
+interface DetachedTurn {
+  messageIds?: string[];
+  preProcessed?: boolean;
+  userText?: string;
+}
+
 /** Runs a detached answer's unanswered `render` calls and the `deferred` calls the portal answered. */
 export async function runDetachedToolCalls(
   response: ApiResponse,
   tools: ToolConfig[] | undefined,
   deAnonymize?: (text: string) => string,
-  messageIds?: string[]
+  turn: DetachedTurn = {}
 ): Promise<AutoExecutedToolResult[]> {
+  const { messageIds, preProcessed, userText } = turn;
   if (!tools?.length) return [];
   const byName = new Map<string, ToolConfig>();
   for (const tool of tools) {
@@ -115,6 +123,8 @@ export async function runDetachedToolCalls(
     detached: true,
     ...(messageIds && messageIds.length > 0 && { messageIds }),
     ...serverToolsContext(getAnswerSummary(response)),
+    ...(preProcessed && { preProcessed }),
+    ...(userText && { userText }),
   };
   for (const call of calls) {
     const tool = byName.get(call.name);
@@ -133,6 +143,16 @@ export async function runDetachedToolCalls(
   return results;
 }
 
+async function typedUserText(
+  backend: Pick<ChatBackend, "getMessagesByIds">,
+  parentMessageId: string | undefined
+): Promise<string | undefined> {
+  if (!parentMessageId) return undefined;
+  const [ask] = (await backend.getMessagesByIds([parentMessageId])) ?? [];
+  if (!ask || ask.role !== "user" || ask.origin || ask.decryptionStatus) return undefined;
+  return ask.content || undefined;
+}
+
 /** Runs a stored detached answer's device-side calls once, saving their results as its tool-results row. */
 export async function storeDetachedToolResults(options: {
   backend: Pick<ChatBackend, "createMessage" | "getMessagesByIds">;
@@ -140,13 +160,19 @@ export async function storeDetachedToolResults(options: {
   response: ApiResponse;
   tools: ToolConfig[] | undefined;
   deAnonymize?: (text: string) => string;
+  /** Whether pre-processors added context to the turn (`StreamResumeHandle.preProcessed`). */
+  preProcessed?: boolean;
 }): Promise<StoredMessage | null> {
-  const { backend, answer, response, tools, deAnonymize } = options;
+  const { backend, answer, response, tools, deAnonymize, preProcessed } = options;
   const rowId = `${answer.uniqueId}_tool_results`;
   const [existing] = await backend.getMessagesByIds([rowId]);
   if (existing) return existing;
   const turnIds = [answer.parentMessageId, answer.uniqueId].filter((id): id is string => !!id);
-  const results = await runDetachedToolCalls(response, tools, deAnonymize, turnIds);
+  const results = await runDetachedToolCalls(response, tools, deAnonymize, {
+    messageIds: turnIds,
+    preProcessed,
+    userText: await typedUserText(backend, answer.parentMessageId),
+  });
   if (results.length === 0) return null;
   return backend.createMessage({
     uniqueId: rowId,

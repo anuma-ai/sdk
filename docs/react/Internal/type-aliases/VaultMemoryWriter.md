@@ -2,7 +2,7 @@
 
 > **VaultMemoryWriter** = (`input`: [`VaultWriteInput`](../interfaces/VaultWriteInput.md)) => `Promise`<[`VaultWriteOutcome`](../interfaces/VaultWriteOutcome.md)>
 
-Defined in: [src/lib/memoryVault/tool.ts:115](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#115)
+Defined in: [src/lib/memoryVault/tool.ts:136](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#136)
 
 The seam through which the tool writes NEW memories when the host supplies one.
 `useChatStorage` (react + expo) passes a `retain()`-backed writer so a

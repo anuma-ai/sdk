@@ -3351,6 +3351,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           response: opened.response,
           tools: detachedToolsRef.current,
           deAnonymize: redactor ? (text) => redactor.deAnonymize(text) : undefined,
+          preProcessed: (preProcessors?.length ?? 0) > 0,
         });
       },
     });
@@ -3365,6 +3366,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
     toAssistantMessageFields,
     mediaCtx,
     embedMessageAsync,
+    preProcessors,
   ]);
 
   return {

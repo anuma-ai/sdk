@@ -409,6 +409,49 @@ describe("useChatStorage background turns", () => {
       });
     });
 
+    it("treats an inbox answer as pre-processed when the hook has pre-processors, since the flag is not known", async () => {
+      const draw = vi.fn((args: Record<string, unknown>) => Promise.resolve({ chart: args.title }));
+      const response = answer("Here is the chart.");
+      (response.output as unknown[]).push({
+        type: "function_call",
+        call_id: "call_chart",
+        name: "display_chart",
+        arguments: '{"title":"Rain"}',
+      });
+      const { inbox } = fakeInbox([
+        {
+          id: "0xchart",
+          plaintext: {
+            ...sealedAnswer("0xchart", "msg_parent"),
+            assistant_message_id: "msg_chart_turn",
+            response,
+          },
+        },
+      ]);
+      const { result } = renderWithInbox(inbox, await deviceWithTurn("msg_parent"), {
+        detachedTools: [
+          {
+            type: "function",
+            function: { name: "display_chart", arguments: {} },
+            executor: draw,
+            detachedClass: "render",
+          },
+        ],
+        preProcessors: [() => Promise.resolve([])],
+      });
+
+      await act(async () => {
+        await result.current.deliverInbox();
+      });
+
+      expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
+        detached: true,
+        messageIds: ["msg_parent", "msg_chart_turn"],
+        preProcessed: true,
+        userText: "question",
+      });
+    });
+
     it("draws the card a detached turn ended on, from the device's own display tool", async () => {
       const draw = vi.fn((args: Record<string, unknown>) => Promise.resolve({ chart: args.title }));
       const response = answer("Here is the chart.");
@@ -446,6 +489,7 @@ describe("useChatStorage background turns", () => {
       expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
         detached: true,
         messageIds: ["msg_parent", "msg_chart_turn"],
+        userText: "question",
       });
       const rows = await result.current.getMessages("conv_bg");
       const toolRow = rows.find((row) => row.parentMessageId === "msg_chart_turn");

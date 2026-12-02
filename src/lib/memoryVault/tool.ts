@@ -59,6 +59,8 @@ export interface VaultWriteOrigin {
   messageIds: string[];
   /** The model had read server tool results or pre-processor context earlier in the turn. */
   readExternalContent: boolean;
+  /** The user's own typed message this turn asked to remember or save something. */
+  userRequested?: boolean;
 }
 
 /** A NEW memory the tool wants written — `id`-addressed updates never come here. */
@@ -82,15 +84,34 @@ export function vaultWriteProvenance(input: Pick<VaultWriteInput, "origin">): {
   const { origin } = input;
   if (!origin) return { source: "manual" };
   return {
-    source: origin.readExternalContent ? SOURCE_ASSISTANT_WEB : SOURCE_ASSISTANT,
+    source: origin.userRequested
+      ? "manual"
+      : origin.readExternalContent
+        ? SOURCE_ASSISTANT_WEB
+        : SOURCE_ASSISTANT,
     ...(origin.messageIds.length > 0 && { sourceChunkIds: [...origin.messageIds] }),
   };
+}
+
+const SAVE_REQUEST_RE =
+  /\b(?:remember|memori[sz]e|keep in mind|make a note|take (?:a )?note|note (?:down|that)|don't forget|do not forget)\b|\b(?:save|store|add|put|keep|write)\b[^\n]{0,40}?\b(?:to|in|into)\s+(?:your\s+|my\s+|the\s+)?(?:memory|memories|vault)\b/i;
+
+const NOT_A_SAVE_REQUEST_RE =
+  /\b(?:do|did|does)\s+(?:you|u)\s+(?:still\s+|even\s+)?remember\b|\b(?:i|we)\s+(?:still\s+|do\s+)?remember\b|\b(?:don't|didn't|can't|cannot|not)\s+remember\b|\bremember\s+when\b/i;
+
+function userAskedToSave(userText: string | undefined): boolean {
+  if (!userText) return false;
+  return userText
+    .replace(/[\u2018\u2019]/g, "'")
+    .split(/[.!?\n]+/)
+    .some((sentence) => SAVE_REQUEST_RE.test(sentence) && !NOT_A_SAVE_REQUEST_RE.test(sentence));
 }
 
 function originOf(context: ToolExecutionContext | undefined): VaultWriteOrigin {
   return {
     messageIds: context?.messageIds ?? [],
     readExternalContent: (context?.serverTools?.length ?? 0) > 0 || context?.preProcessed === true,
+    ...(userAskedToSave(context?.userText) && { userRequested: true }),
   };
 }
 

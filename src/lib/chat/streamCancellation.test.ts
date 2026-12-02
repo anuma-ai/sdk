@@ -193,6 +193,7 @@ describe.each(["fetch", "custom"] as const)("%s stream cancellation", (source) =
         inferenceId: "inf",
         apiType: "responses",
         model: "test-model",
+        preProcessed: false,
       });
     }
     expect(onFinish).not.toHaveBeenCalled();

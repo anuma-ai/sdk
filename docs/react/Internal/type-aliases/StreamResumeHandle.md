@@ -49,3 +49,13 @@ Defined in: [src/lib/chat/toolLoop.ts:726](https://github.com/anuma-ai/sdk/blob/
 > `optional` **model**: `string`
 
 Defined in: [src/lib/chat/toolLoop.ts:731](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#731)
+
+***
+
+### preProcessed?
+
+> `optional` **preProcessed**: `boolean`
+
+Defined in: [src/lib/chat/toolLoop.ts:734](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#734)
+
+Whether pre-processors added context to the turn; tool calls the answer leaves for later read it.

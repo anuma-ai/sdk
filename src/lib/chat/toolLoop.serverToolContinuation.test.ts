@@ -384,6 +384,11 @@ describe("runToolLoop tool execution context", () => {
     expect(context?.serverTools).toBeUndefined();
   });
 
+  it("gives the executor the text the user typed, not the context a pre-processor added", async () => {
+    const context = await contextOfCall({ preProcessed: true });
+    expect(context?.userText).toBe("remember this");
+  });
+
   it("marks a turn a pre-processor added context to, and only that one", async () => {
     expect((await contextOfCall({ preProcessed: true }))?.preProcessed).toBe(true);
     expect((await contextOfCall({ preProcessed: false }))?.preProcessed).toBeUndefined();

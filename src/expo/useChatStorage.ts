@@ -1548,11 +1548,13 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
 
   const detachedToolsRef = useRef(detachedTools);
   detachedToolsRef.current = detachedTools;
+  const hasPreProcessors = (preProcessors?.length ?? 0) > 0;
   const runDetachedTools = useCallback(
     async (
       answer: StoredMessage,
       response: ApiResponse,
-      deAnonymize?: (text: string) => string
+      deAnonymize?: (text: string) => string,
+      preProcessed?: boolean
     ) => {
       try {
         await storeDetachedToolResults({
@@ -1561,12 +1563,13 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           response,
           tools: detachedToolsRef.current,
           deAnonymize,
+          preProcessed: preProcessed ?? hasPreProcessors,
         });
       } catch (err) {
         getLogger().warn("[useChatStorage] Failed to run a detached answer's tool calls:", err);
       }
     },
-    [backend]
+    [backend, hasPreProcessors]
   );
 
   const finalizeResumedRow = useCallback(
@@ -2876,7 +2879,12 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           if ("error" in written) {
             return { data: result.data, error: written.error, assistantMessage: null };
           }
-          await runDetachedTools(written.message, result.data, rctx.restoreText);
+          await runDetachedTools(
+            written.message,
+            result.data,
+            rctx.restoreText,
+            handle.preProcessed
+          );
           clearOwnCtx();
           void embedMessageAsync(written.message, rctx.embeddingMask);
           return { data: result.data, error: null, assistantMessage: written.message };
@@ -3051,6 +3059,10 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           response: opened.response,
           tools: detachedToolsRef.current,
           deAnonymize: redactor ? (text) => redactor.deAnonymize(text) : undefined,
+          preProcessed:
+            pendingResumeRef.current?.assistantUniqueId === answer.uniqueId
+              ? (pendingResumeRef.current.handle?.preProcessed ?? hasPreProcessors)
+              : hasPreProcessors,
         });
       },
     });
@@ -3073,6 +3085,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
     finalizeResumedRow,
     embedMessageAsync,
     runDetachedTools,
+    hasPreProcessors,
   ]);
 
   const detachWithReplyId = useCallback((): StreamResumeHandle | null => {

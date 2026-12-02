@@ -730,6 +730,8 @@ export type StreamResumeHandle = {
   apiType: Exclude<ApiType, "auto">;
   model?: string;
   conversationId?: string;
+  /** Whether pre-processors added context to the turn; tool calls the answer leaves for later read it. */
+  preProcessed?: boolean;
 };
 
 /**
@@ -1037,9 +1039,10 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
   };
 
   let lastInferenceId: string | null = null;
+  let preProcessed = false;
   const makeResumeHandle = (): StreamResumeHandle | null =>
     resumable === true && lastInferenceId !== null
-      ? { inferenceId: lastInferenceId, apiType: resolved, model, conversationId }
+      ? { inferenceId: lastInferenceId, apiType: resolved, model, conversationId, preProcessed }
       : null;
 
   if (combinedSignal?.aborted) {
@@ -1069,7 +1072,7 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
 
   messages = await redactBatch(messages);
 
-  let preProcessed = false;
+  const userText = preProcessorPrompt ?? extractLastUserText(messages);
   if (preProcessors?.length) {
     try {
       const text =
@@ -1597,6 +1600,7 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
                 ...(turnMessageIds && turnMessageIds.length > 0 && { messageIds: turnMessageIds }),
                 ...serverToolsContext(currentAccumulator.answerSummary),
                 ...(preProcessed && { preProcessed }),
+                ...(userText && { userText }),
               }
             );
             await safeAwait(() =>

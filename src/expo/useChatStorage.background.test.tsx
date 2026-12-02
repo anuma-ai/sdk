@@ -603,6 +603,7 @@ describe("expo useChatStorage background turns", () => {
       expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
         detached: true,
         messageIds: ["msg_p", "msg_reply_0xc"],
+        userText: "question",
       });
       const rows = await result.current.getMessages("conv_bg");
       expect(rows.find((row) => row.parentMessageId === "msg_reply_0xc")).toMatchObject({

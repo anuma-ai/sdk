@@ -119,6 +119,8 @@ export type ToolExecutionContext = {
   serverTools?: string[];
   /** True when pre-processors added context, such as live search results, to this turn. */
   preProcessed?: boolean;
+  /** Text the user typed this turn, never model output; the vault tool reads it to tell a save the user asked for. */
+  userText?: string;
 };
 
 /**
