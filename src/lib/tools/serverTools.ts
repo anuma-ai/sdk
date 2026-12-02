@@ -710,11 +710,37 @@ export function resolveDeferredServerTools(
  */
 export function deferFormattingConfig(
   serverToolsFilter: readonly string[] | ServerToolsFilterFunction | undefined,
-  config: DeferLoadingConfig | undefined
+  config: DeferLoadingConfig | undefined,
+  includeServerTools: readonly string[] = []
 ): DeferLoadingConfig | undefined {
   if (!config?.enabled) return config;
   const isExplicitList = serverToolsFilter !== undefined && typeof serverToolsFilter !== "function";
-  return isExplicitList ? undefined : config;
+  if (isExplicitList) return undefined;
+  const extraHot = includeServerTools.filter((name) => !config.hotToolNames.includes(name));
+  return extraHot.length > 0
+    ? { ...config, hotToolNames: [...config.hotToolNames, ...extraHot] }
+    : config;
+}
+
+/**
+ * Add the catalog tools named in `includeServerTools` to a server-tool selection, whatever the
+ * filter or `deferLoading.excludeTools` dropped.
+ *
+ * @param selected - The selection the filter or defer-loading produced.
+ * @param allServerTools - The full server-tool catalog.
+ * @param includeServerTools - Names the caller admits for this send.
+ * @returns `selected`, followed by the named catalog tools it was missing.
+ */
+export function withIncludedServerTools(
+  selected: ServerTool[],
+  allServerTools: ServerTool[],
+  includeServerTools: readonly string[] | undefined
+): ServerTool[] {
+  if (!includeServerTools?.length) return selected;
+  const wanted = new Set(includeServerTools);
+  for (const tool of selected) wanted.delete(tool.name);
+  const added = allServerTools.filter((tool) => wanted.has(tool.name));
+  return added.length > 0 ? [...selected, ...added] : selected;
 }
 
 function byNameAscending(a: ServerTool, b: ServerTool): number {

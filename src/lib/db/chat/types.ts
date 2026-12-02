@@ -1002,6 +1002,13 @@ export interface BaseSendMessageWithStorageArgs {
   serverTools?: ServerToolsFilter;
 
   /**
+   * Server-tool names to add to this send's selection even when `serverTools` or
+   * `deferLoading.excludeTools` would drop them. Only names in the catalog are added, nothing is
+   * added when `serverTools` is `[]`, and with defer-loading on they are sent non-deferred.
+   */
+  includeServerTools?: readonly string[];
+
+  /**
    * Dynamic filter for client-side tools based on prompt embeddings.
    * Receives the prompt embedding(s) (or null for short messages) and all client tools,
    * returns tool names to include. Tools not in the returned list are excluded from the request.

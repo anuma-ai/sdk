@@ -31,7 +31,7 @@ Useful when different models need different APIs within the same hook instance.
 
 > `optional` **assistantUniqueId**: `string`
 
-Defined in: [src/lib/db/chat/types.ts:1069](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1069)
+Defined in: [src/lib/db/chat/types.ts:1076](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1076)
 
 Pre-generated unique ID for the assistant response message.
 When provided, the persisted assistant message will use this ID instead of
@@ -64,7 +64,7 @@ These tools run in the browser/app and can have JavaScript executor functions.
 
 > `optional` **clientToolsFilter**: [`ClientToolsFilterFn`](../type-aliases/ClientToolsFilterFn.md)
 
-Defined in: [src/lib/db/chat/types.ts:1016](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1016)
+Defined in: [src/lib/db/chat/types.ts:1023](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1023)
 
 Dynamic filter for client-side tools based on prompt embeddings.
 Receives the prompt embedding(s) (or null for short messages) and all client tools,
@@ -209,7 +209,7 @@ Useful for passing additional authentication, tracking, or feature flags.
 
 > `optional` **imageModel**: `string`
 
-Defined in: [src/lib/db/chat/types.ts:1050](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1050)
+Defined in: [src/lib/db/chat/types.ts:1057](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1057)
 
 User-selected image generation model for server-side enforcement.
 
@@ -238,6 +238,22 @@ true
 **Inherited from**
 
 `BaseSendMessageWithStorageArgs.includeHistory`
+
+***
+
+### includeServerTools?
+
+> `optional` **includeServerTools**: readonly `string`\[]
+
+Defined in: [src/lib/db/chat/types.ts:1009](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1009)
+
+Server-tool names to add to this send's selection even when `serverTools` or
+`deferLoading.excludeTools` would drop them. Only names in the catalog are added, nothing is
+added when `serverTools` is `[]`, and with defer-loading on they are sent non-deferred.
+
+**Inherited from**
+
+`BaseSendMessageWithStorageArgs.includeServerTools`
 
 ***
 
@@ -281,7 +297,7 @@ Use this to limit response length and control costs.
 
 > `optional` **maxToolRounds**: `number`
 
-Defined in: [src/lib/db/chat/types.ts:1034](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1034)
+Defined in: [src/lib/db/chat/types.ts:1041](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1041)
 
 Maximum number of tool execution rounds before forcing the model to respond with text.
 After this many rounds, `toolChoice` is set to `"none"` on the next continuation,
@@ -471,7 +487,7 @@ logged and ignored.
 
 > `optional` **onThinking**: (`chunk`: `string`) => `void`
 
-Defined in: [src/lib/db/chat/types.ts:1057](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1057)
+Defined in: [src/lib/db/chat/types.ts:1064](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1064)
 
 Per-request callback for thinking/reasoning chunks.
 Called with delta chunks as the model "thinks" through a problem.
@@ -516,7 +532,7 @@ Use this to display thinking progress in the UI.
 
 > `optional` **parentMessageId**: `string`
 
-Defined in: [src/lib/db/chat/types.ts:1060](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1060)
+Defined in: [src/lib/db/chat/types.ts:1067](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1067)
 
 Parent message ID for branching (edit/regenerate). Sets on the user message.
 
@@ -548,7 +564,7 @@ the conversation-shared redactor, matching the hook-level behavior.
 
 > `optional` **reasoning**: [`LlmapiResponseReasoning`](../../../client/Internal/type-aliases/LlmapiResponseReasoning.md)
 
-Defined in: [src/lib/db/chat/types.ts:1040](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1040)
+Defined in: [src/lib/db/chat/types.ts:1047](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1047)
 
 Reasoning configuration for o-series and other reasoning models.
 Controls reasoning effort level and whether to include reasoning summary.
@@ -824,7 +840,7 @@ Lower values make output more deterministic, higher values more creative.
 
 > `optional` **thinking**: [`LlmapiThinkingOptions`](../../../client/Internal/type-aliases/LlmapiThinkingOptions.md)
 
-Defined in: [src/lib/db/chat/types.ts:1047](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1047)
+Defined in: [src/lib/db/chat/types.ts:1054](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1054)
 
 Extended thinking configuration for Anthropic models (Claude).
 Enables the model to think through complex problems step by step
@@ -859,7 +875,7 @@ use `getThoughtProcess` callback instead, which captures phases AFTER streaming 
 
 > `optional` **toolChoice**: `string`
 
-Defined in: [src/lib/db/chat/types.ts:1026](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1026)
+Defined in: [src/lib/db/chat/types.ts:1033](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/chat/types.ts#1033)
 
 Controls which tool the model should use:
 

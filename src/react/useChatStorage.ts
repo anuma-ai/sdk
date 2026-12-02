@@ -178,6 +178,7 @@ import {
   type ToolsCacheBackend,
   type ToolSet,
   withActiveToolSetServerTools,
+  withIncludedServerTools,
 } from "../lib/tools";
 import { mergeActiveToolSets } from "../lib/tools/selection/activeToolSets";
 import { carriedToolSets, recordToolSetTurn } from "../lib/tools/selection/recentToolSets";
@@ -2196,6 +2197,7 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
         clientTools,
         clientToolsFilter,
         serverTools: serverToolsFilter,
+        includeServerTools,
         toolChoice,
         maxToolRounds,
         reasoning,
@@ -2313,6 +2315,11 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
             } else {
               filteredServerTools = filterServerTools(allServerTools, serverToolsFilter);
             }
+            filteredServerTools = withIncludedServerTools(
+              filteredServerTools,
+              allServerTools,
+              includeServerTools
+            );
           } catch {
             // Server tools are optional
           }
@@ -2357,7 +2364,11 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
             filteredServerTools,
             filteredClientTools,
             effectiveApiType,
-            deferFormattingConfig(serverToolsFilter, serverToolsConfig?.deferLoading)
+            deferFormattingConfig(
+              serverToolsFilter,
+              serverToolsConfig?.deferLoading,
+              includeServerTools
+            )
           );
         }
 
@@ -2862,6 +2873,11 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
             } else {
               filteredServerTools = filterServerTools(allServerTools, serverToolsFilter);
             }
+            filteredServerTools = withIncludedServerTools(
+              filteredServerTools,
+              allServerTools,
+              includeServerTools
+            );
           } catch {
             // Server tools are optional - continue without them
           }
@@ -2940,7 +2956,11 @@ export function useChatStorage(options: UseChatStorageOptions): UseChatStorageRe
           filteredServerTools,
           filteredClientTools,
           effectiveApiType,
-          deferFormattingConfig(serverToolsFilter, serverToolsConfig?.deferLoading)
+          deferFormattingConfig(
+            serverToolsFilter,
+            serverToolsConfig?.deferLoading,
+            includeServerTools
+          )
         );
       }
 
