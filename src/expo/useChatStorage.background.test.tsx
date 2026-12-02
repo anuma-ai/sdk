@@ -288,7 +288,10 @@ describe("expo useChatStorage background turns", () => {
       );
     });
 
-    expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, { detached: true });
+    expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
+      detached: true,
+      messageIds: ["msg_chart_reply"],
+    });
     const rows = await result.current.getMessages("conv_bg");
     expect(rows.find((row) => row.parentMessageId === "msg_chart_reply")).toMatchObject({
       origin: "tool_result",
@@ -597,7 +600,11 @@ describe("expo useChatStorage background turns", () => {
         await result.current.deliverInbox();
       });
 
-      expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, { detached: true });
+      expect(draw).toHaveBeenCalledWith({ title: "Rain" }, undefined, {
+        detached: true,
+        messageIds: ["msg_p", "msg_reply_0xc"],
+        userText: "question",
+      });
       const rows = await result.current.getMessages("conv_bg");
       expect(rows.find((row) => row.parentMessageId === "msg_reply_0xc")).toMatchObject({
         origin: "tool_result",

@@ -196,6 +196,7 @@ import {
   isTerminalChunk,
   ProviderStreamError,
   safeJsonStringify,
+  serverToolsContext,
   toolsToApiFormat,
   validateMessages,
   validateModel,
@@ -600,6 +601,8 @@ export type RunToolLoopOptions = {
    * Text the user typed, used as the pre-processor prompt and embedding input instead of the last user message, which may carry injected context such as recalled memories or a timestamp.
    */
   preProcessorPrompt?: string;
+  /** Stored ids of this turn's messages, passed to client tool executors as `ToolExecutionContext.messageIds`. */
+  turnMessageIds?: string[];
   /**
    * Maximum number of connector tool calls (notion, google calendar, google drive)
    * before they are removed from subsequent rounds. Set to `Infinity` to disable.
@@ -727,6 +730,8 @@ export type StreamResumeHandle = {
   apiType: Exclude<ApiType, "auto">;
   model?: string;
   conversationId?: string;
+  /** Whether pre-processors added context to the turn; tool calls the answer leaves for later read it. */
+  preProcessed?: boolean;
 };
 
 /**
@@ -936,6 +941,7 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
     transport = defaultTransport,
     preProcessors,
     preProcessorPrompt,
+    turnMessageIds,
     maxConnectorCalls = 2,
     hooks: hooksOption,
     piiRedaction,
@@ -1033,9 +1039,10 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
   };
 
   let lastInferenceId: string | null = null;
+  let preProcessed = false;
   const makeResumeHandle = (): StreamResumeHandle | null =>
     resumable === true && lastInferenceId !== null
-      ? { inferenceId: lastInferenceId, apiType: resolved, model, conversationId }
+      ? { inferenceId: lastInferenceId, apiType: resolved, model, conversationId, preProcessed }
       : null;
 
   if (combinedSignal?.aborted) {
@@ -1065,6 +1072,7 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
 
   messages = await redactBatch(messages);
 
+  const userText = preProcessorPrompt ?? extractLastUserText(messages);
   if (preProcessors?.length) {
     try {
       const text =
@@ -1091,6 +1099,7 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
         );
         const extra = results.flatMap((r) => (Array.isArray(r) ? r : []));
         if (extra.length > 0) {
+          preProcessed = true;
           let userIndex = messages.length - 1;
           while (userIndex > 0 && messages[userIndex].role !== "user") userIndex--;
           messages = [
@@ -1586,7 +1595,13 @@ export async function runToolLoop(options: RunToolLoopOptions): Promise<RunToolL
               executorConfig.executor,
               executorConfig.executorTimeout,
               combinedSignal,
-              { assistantText }
+              {
+                assistantText,
+                ...(turnMessageIds && turnMessageIds.length > 0 && { messageIds: turnMessageIds }),
+                ...serverToolsContext(currentAccumulator.answerSummary),
+                ...(preProcessed && { preProcessed }),
+                ...(userText && { userText }),
+              }
             );
             await safeAwait(() =>
               hooks?.afterToolUse?.({

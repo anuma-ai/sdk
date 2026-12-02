@@ -98,7 +98,7 @@ export interface DecayInput {
   lastObservedAt?: number | null;
   /** Unix ms when archived, or null when active. */
   archivedAt: number | null;
-  /** `manual` | `auto-extracted` | `capsule` | null. Manual is never decayed. */
+  /** `manual` | `auto-extracted` | `capsule` | `assistant` | `assistant-web` | `photo` | null. Manual is never decayed. */
   source: string | null;
   /**
    * `trusted` | `quarantined` | null. Not read by the rule engine

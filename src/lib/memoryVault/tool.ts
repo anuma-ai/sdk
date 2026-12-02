@@ -5,6 +5,7 @@ import {
   getVaultMemoryOp,
   updateVaultMemoryOp,
 } from "../db/memoryVault/operations";
+import type { StoredVaultMemory } from "../db/memoryVault/types";
 import { type InjectionReason, screenContentForInjection } from "../memory/injectionScreen";
 import type { MemoryStore } from "../memory/store/types";
 import type { EmbeddingOptions } from "../memoryEngine/types";
@@ -53,12 +54,78 @@ export interface VaultWriteOutcome {
   action: VaultWriteAction;
 }
 
+/** The chat turn a model-initiated save came from; a write without it is the user's own (`source: "manual"`). */
+export interface VaultWriteOrigin {
+  /** Stored ids of the turn's messages, empty when the tool ran outside a stored turn. */
+  messageIds: string[];
+  /** The model had read server tool results or pre-processor context earlier in the turn. */
+  readExternalContent: boolean;
+  /** The user's own typed message this turn asked to remember or save something. */
+  userRequested?: boolean;
+}
+
 /** A NEW memory the tool wants written — `id`-addressed updates never come here. */
 export interface VaultWriteInput {
   content: string;
   scope: string;
   folderId?: string;
   factType?: ManualFactType;
+  /** Set by the vault tool for a save the model asked for. */
+  origin?: VaultWriteOrigin;
+}
+
+const SOURCE_ASSISTANT = "assistant";
+const SOURCE_ASSISTANT_WEB = "assistant-web";
+
+/** The `source` and `sourceChunkIds` to store a vault write with. */
+export function vaultWriteProvenance(input: Pick<VaultWriteInput, "origin">): {
+  source: "manual" | typeof SOURCE_ASSISTANT | typeof SOURCE_ASSISTANT_WEB;
+  sourceChunkIds?: string[];
+} {
+  const { origin } = input;
+  if (!origin) return { source: "manual" };
+  return {
+    source: origin.userRequested
+      ? "manual"
+      : origin.readExternalContent
+        ? SOURCE_ASSISTANT_WEB
+        : SOURCE_ASSISTANT,
+    ...(origin.messageIds.length > 0 && { sourceChunkIds: [...origin.messageIds] }),
+  };
+}
+
+const SAVE_REQUEST_RE =
+  /\b(?:remember|memori[sz]e|keep in mind|make a note|take (?:a )?note|note (?:down|that)|don't forget|do not forget)\b|\b(?:save|store|add|put|keep|write)\b[^\n]{0,40}?\b(?:to|in|into)\s+(?:your\s+|my\s+|the\s+)?(?:memory|memories|vault)\b/i;
+
+const NOT_A_SAVE_REQUEST_RE =
+  /\b(?:do|did|does)\s+(?:you|u)\s+(?:still\s+|even\s+)?remember\b|\b(?:i|we)\s+(?:still\s+|do\s+)?remember\b|\b(?:don't|didn't|can't|cannot|not)\s+remember\b|\bremember\s+when\b/i;
+
+function userAskedToSave(userText: string | undefined): boolean {
+  if (!userText) return false;
+  return userText
+    .replace(/[\u2018\u2019]/g, "'")
+    .split(/[.!?\n]+/)
+    .some((sentence) => SAVE_REQUEST_RE.test(sentence) && !NOT_A_SAVE_REQUEST_RE.test(sentence));
+}
+
+function originOf(context: ToolExecutionContext | undefined): VaultWriteOrigin {
+  return {
+    messageIds: context?.messageIds ?? [],
+    readExternalContent: (context?.serverTools?.length ?? 0) > 0 || context?.preProcessed === true,
+    ...(userAskedToSave(context?.userText) && { userRequested: true }),
+  };
+}
+
+function rewriteProvenance(
+  existing: Pick<StoredVaultMemory, "sourceChunkIds">,
+  origin: VaultWriteOrigin
+): { source: string; sourceChunkIds?: string[] } {
+  const { source, sourceChunkIds } = vaultWriteProvenance({ origin });
+  if (!sourceChunkIds) return { source };
+  return {
+    source,
+    sourceChunkIds: [...new Set([...(existing.sourceChunkIds ?? []), ...sourceChunkIds])],
+  };
 }
 
 /**
@@ -349,10 +416,11 @@ export function createMemoryVaultTool(
             type: "string",
             enum: [...MANUAL_FACT_TYPES],
             description:
-              "Optional classification of the memory: identity, preference, relationship, " +
-              "plan, ongoing_context, constraint, or other. Omit if unsure — it defaults to " +
-              "untyped. The type is used only for organization and retrieval; memories saved " +
-              "with this tool are never auto-archived by decay regardless of type.",
+              "Classification of the memory, which also sets how long it is kept: identity, " +
+              "preference, relationship, and constraint are never auto-archived; plan and " +
+              "ongoing_context are auto-archived about 30 days after their last save or " +
+              "update; other, or no type, about 180 days. Set it whenever you can tell, " +
+              "because an untyped lasting fact ages out on the 180-day schedule.",
           },
           ...(folderNames.length > 0 && {
             folderName: {
@@ -392,26 +460,25 @@ export function createMemoryVaultTool(
 
           try {
             const isUpdate = !!id;
-            let previousContent: string | undefined;
+            let existing: StoredVaultMemory | null = null;
 
             const scope = options?.scope ?? "private";
 
             if (isUpdate) {
-              const existing = store ? await store.get(id) : await getVaultMemoryOp(ctx!, id);
+              existing = store ? await store.get(id) : await getVaultMemoryOp(ctx!, id);
               if (!existing) {
                 return `Error: Memory with ID "${id}" not found. Creating a new memory instead would require a separate call without an ID.`;
               }
               if (isSharedScope(existing.scope) !== isSharedScope(scope)) {
                 return `Error: Memory "${id}" belongs to a different scope than this conversation and cannot be updated from here. It was not modified. To record this fact, save it as a new memory without an ID.`;
               }
-              previousContent = existing.content;
             }
 
             const operation: VaultSaveOperation = {
               action: isUpdate ? "update" : "add",
               content,
               ...(!isUpdate && { scope }),
-              ...(isUpdate && { id, previousContent }),
+              ...(existing && { id, previousContent: existing.content }),
             };
 
             if (flag && options?.confirmFlaggedSave) {
@@ -438,22 +505,25 @@ export function createMemoryVaultTool(
 
             if (loopGaveUp()) return describeStopped(id);
 
-            if (isUpdate && store) {
+            const origin = originOf(context);
+            if (isUpdate && existing && store) {
               const updated = await store.update(id, {
                 content,
                 ...(factType !== undefined && { factType }),
+                ...rewriteProvenance(existing, origin),
               });
               if (!updated) {
                 return `Error: Failed to update memory "${id}".`;
               }
               return `Memory updated successfully (ID: ${updated.uniqueId}).`;
-            } else if (isUpdate) {
+            } else if (isUpdate && existing) {
               const folderId = folderName ? options?.folderMap?.get(folderName) : undefined;
               const updated = await updateVaultMemoryOp(ctx!, id, {
                 content,
                 embedding: null,
                 folderId,
                 ...(factType !== undefined && { factType }),
+                ...rewriteProvenance(existing, origin),
               });
               if (!updated) {
                 return `Error: Failed to update memory "${id}".`;
@@ -478,6 +548,7 @@ export function createMemoryVaultTool(
                   scope,
                   ...(folderId !== undefined && { folderId }),
                   ...(factType !== undefined && { factType }),
+                  origin,
                 };
                 const outcome = await options.write(input);
                 await notifyWritten(options, input, outcome);
@@ -494,6 +565,7 @@ export function createMemoryVaultTool(
                     scope,
                     folderId,
                     ...(factType !== undefined && { factType }),
+                    ...vaultWriteProvenance({ origin }),
                   });
               if (ctx && embeddingOptions && cache) {
                 eagerEmbedContent(
@@ -512,6 +584,7 @@ export function createMemoryVaultTool(
                   scope,
                   ...(folderId !== undefined && { folderId }),
                   ...(factType !== undefined && { factType }),
+                  origin,
                 },
                 { memoryId: created.uniqueId, action: "create" }
               );

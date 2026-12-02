@@ -111,4 +111,22 @@ describe("useChatStorage preProcessorPrompt forwarding", () => {
 
     expect(mockRunToolLoop.mock.calls[0]![0].preProcessorPrompt).toBeUndefined();
   });
+
+  it("hands tool executors the stored ids of the turn's messages", async () => {
+    const sent = (await send({ assistantUniqueId: "msg_reply" })) as {
+      userMessage?: { uniqueId: string };
+    };
+
+    expect(sent.userMessage?.uniqueId).toBeTruthy();
+    expect(mockRunToolLoop.mock.calls[0]![0].turnMessageIds).toEqual([
+      sent.userMessage!.uniqueId,
+      "msg_reply",
+    ]);
+  });
+
+  it("has no turn ids to hand out when nothing is stored", async () => {
+    await send({ skipStorage: true });
+
+    expect(mockRunToolLoop.mock.calls[0]![0].turnMessageIds).toBeUndefined();
+  });
 });

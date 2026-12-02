@@ -14,6 +14,7 @@ import {
   resolveCreateLevel,
   TOPICS_EXTRACTION_VERSION,
 } from "../../db/memoryVault/operations.js";
+import { serializeSourceChunkIds } from "../../db/memoryVault/sourceChunkIds.js";
 import {
   levelForScopeChange,
   type MemoryLevel,
@@ -1549,6 +1550,9 @@ export function createRemoteMemoryStore(options: RemoteMemoryStoreOptions): Memo
           else memory.kind_value = patch.kindValue;
         }
         if (patch.factType !== undefined) memory.fact_type = patch.factType ?? undefined;
+        if (patch.source !== undefined) memory.source = patch.source;
+        if (patch.sourceChunkIds !== undefined)
+          memory.source_chunk_ids = serializeSourceChunkIds(patch.sourceChunkIds);
         if (patch.eventTime !== undefined) {
           memory.event_time_start = patch.eventTime?.start ?? undefined;
           memory.event_time_end = patch.eventTime?.end ?? undefined;

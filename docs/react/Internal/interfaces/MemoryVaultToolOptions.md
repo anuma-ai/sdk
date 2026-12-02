@@ -1,6 +1,6 @@
 # MemoryVaultToolOptions
 
-Defined in: [src/lib/memoryVault/tool.ts:184](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#184)
+Defined in: [src/lib/memoryVault/tool.ts:251](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#251)
 
 Options for creating a memory vault tool.
 
@@ -10,7 +10,7 @@ Options for creating a memory vault tool.
 
 > `optional` **confirmFlaggedSave**: (`operation`: [`FlaggedVaultSaveOperation`](FlaggedVaultSaveOperation.md), `signal`: `AbortSignal`) => `Promise`<`boolean`>
 
-Defined in: [src/lib/memoryVault/tool.ts:216](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#216)
+Defined in: [src/lib/memoryVault/tool.ts:283](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#283)
 
 Asks the user about a save the injection screen flagged. Return `true`
 only when the user explicitly approved this content; the save then
@@ -76,7 +76,7 @@ ignored.
 
 > `optional` **confirmFlaggedSaveTimeoutMs**: `number`
 
-Defined in: [src/lib/memoryVault/tool.ts:228](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#228)
+Defined in: [src/lib/memoryVault/tool.ts:295](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#295)
 
 How long `confirmFlaggedSave` may wait for the user before the save is
 refused. `Infinity` waits until the user answers or cancels the turn.
@@ -95,7 +95,7 @@ plus the usual 30 seconds for the rest of the save.
 
 > `optional` **folderMap**: `Map`<`string`, `string`>
 
-Defined in: [src/lib/memoryVault/tool.ts:240](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#240)
+Defined in: [src/lib/memoryVault/tool.ts:307](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#307)
 
 Map of folder names to folder IDs for auto-classification.
 When provided, the LLM can specify a folderName argument.
@@ -106,7 +106,7 @@ When provided, the LLM can specify a folderName argument.
 
 > `optional` **onSave**: (`operation`: [`VaultSaveOperation`](VaultSaveOperation.md)) => `Promise`<`boolean`>
 
-Defined in: [src/lib/memoryVault/tool.ts:196](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#196)
+Defined in: [src/lib/memoryVault/tool.ts:263](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#263)
 
 Callback invoked before each save operation.
 Return `true` to confirm the save, `false` to cancel it.
@@ -153,7 +153,7 @@ while this is pending, even if it then returns `true`.
 
 > `optional` **onWritten**: (`event`: `object`) => `void` | `Promise`<`void`>
 
-Defined in: [src/lib/memoryVault/tool.ts:266](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#266)
+Defined in: [src/lib/memoryVault/tool.ts:333](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#333)
 
 Fires after a NEW memory's write settles, with what was asked and what the
 writer did. The host's analytics hook: `onSave` runs BEFORE the write and so
@@ -223,7 +223,7 @@ is awaited and swallowed so it can never fail the tool call.
 
 > `optional` **scope**: `string`
 
-Defined in: [src/lib/memoryVault/tool.ts:234](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#234)
+Defined in: [src/lib/memoryVault/tool.ts:301](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#301)
 
 Scope to assign to new memories. Defaults to "private".
 This is injected by the client, not controlled by the LLM.
@@ -234,7 +234,7 @@ This is injected by the client, not controlled by the LLM.
 
 > `optional` **write**: [`VaultMemoryWriter`](../type-aliases/VaultMemoryWriter.md)
 
-Defined in: [src/lib/memoryVault/tool.ts:255](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#255)
+Defined in: [src/lib/memoryVault/tool.ts:322](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#322)
 
 Writer for NEW memories. When set, a save without an `id` goes through it
 instead of a bare `createVaultMemoryOp`, and the tool phrases its reply from

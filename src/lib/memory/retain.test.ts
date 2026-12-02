@@ -1774,3 +1774,55 @@ describe("retain — a shared write never republishes a private memory", () => {
     }
   });
 });
+
+describe("retain — the source a merge leaves on the row", () => {
+  function mergeTarget(source: string) {
+    mockVaultMatches([{ uniqueId: "row", content: "Flight is on the 14th", similarity: 0.95 }]);
+    vi.mocked(getVaultMemoryOp).mockResolvedValue({
+      ...storedMemoryDefaults,
+      uniqueId: "row",
+      content: "Flight is on the 14th",
+      sourceChunkIds: [],
+      proofCount: 1,
+      source,
+    } as never);
+    vi.mocked(updateVaultMemoryOp).mockResolvedValue({ uniqueId: "row", proofCount: 2 } as never);
+  }
+
+  it("makes an assistant row the user's own when the user saves the same fact", async () => {
+    mergeTarget("assistant");
+
+    const result = await retain("Flight is on the 14th", ctx, { source: "manual" });
+
+    expect(result.action).toBe("merge");
+    expect(vi.mocked(updateVaultMemoryOp).mock.calls[0][2]).toMatchObject({ source: "manual" });
+  });
+
+  it("does the same when the consolidator merges into an assistant-web row", async () => {
+    mergeTarget("assistant-web");
+    vi.mocked(consolidateMemory).mockResolvedValue({ action: "noop", targetId: "row" });
+
+    await retain("Flight is on the 14th", ctx, {
+      source: "manual",
+      consolidateOptions: { apiKey: "k" },
+    });
+
+    expect(vi.mocked(updateVaultMemoryOp).mock.calls[0][2]).toMatchObject({ source: "manual" });
+  });
+
+  it("keeps a manual row manual when the model saves the same fact", async () => {
+    mergeTarget("manual");
+
+    await retain("Flight is on the 14th", ctx, { source: "assistant-web" });
+
+    expect(vi.mocked(updateVaultMemoryOp).mock.calls[0][2]).not.toHaveProperty("source");
+  });
+
+  it("leaves an assistant row's source alone when another model save merges into it", async () => {
+    mergeTarget("assistant");
+
+    await retain("Flight is on the 14th", ctx, { source: "assistant-web" });
+
+    expect(vi.mocked(updateVaultMemoryOp).mock.calls[0][2]).not.toHaveProperty("source");
+  });
+});

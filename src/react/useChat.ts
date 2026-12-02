@@ -377,6 +377,7 @@ export function useChat(options?: UseChatOptions): UseChatResult {
       endpointOverride,
       piiRedaction: requestPiiRedaction,
       preProcessorPrompt,
+      turnMessageIds,
     }: SendMessageArgs): Promise<SendMessageResult> => {
       stop();
 
@@ -524,6 +525,7 @@ export function useChat(options?: UseChatOptions): UseChatResult {
               : undefined,
           preProcessors,
           preProcessorPrompt,
+          turnMessageIds,
           hooks,
           piiRedaction: requestPiiRedaction ?? resolvedPiiRedaction,
           onPiiRedacted,

@@ -155,7 +155,33 @@ describe("runToolLoop detach + resumable streaming", () => {
       apiType: "responses",
       model: "test-model",
       conversationId: "conv-1",
+      preProcessed: false,
     });
+  });
+
+  it("records on the resume handle that a pre-processor added context to the turn", async () => {
+    const detach = new AbortController();
+    const transport: StreamingTransport = (options) => {
+      options.onStreamMeta?.({ inferenceId: "inf-abc" });
+      return { stream: makeDetachingStream([detach], "partial") };
+    };
+
+    const result = await runToolLoop({
+      messages: userMessages,
+      model: "test-model",
+      token: "token",
+      resumable: true,
+      detachSignal: detach.signal,
+      transport,
+      preProcessors: [
+        () =>
+          Promise.resolve([
+            { role: "system" as const, content: [{ type: "text" as const, text: "news" }] },
+          ]),
+      ],
+    });
+
+    expect(expectDetached(result).resume).toMatchObject({ preProcessed: true });
   });
 
   it("returns resume: null when resumable is off, even if the transport fired meta", async () => {

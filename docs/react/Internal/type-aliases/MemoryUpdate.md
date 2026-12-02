@@ -1,6 +1,6 @@
 # MemoryUpdate
 
-> **MemoryUpdate** = `Pick`<[`UpdateVaultMemoryOptions`](../interfaces/UpdateVaultMemoryOptions.md), `"scope"` | `"factType"` | `"eventTime"` | `"embedding"` | `"embeddingModel"` | `"kind"` | `"kindValue"` | `"level"`> & `object`
+> **MemoryUpdate** = `Pick`<[`UpdateVaultMemoryOptions`](../interfaces/UpdateVaultMemoryOptions.md), `"scope"` | `"factType"` | `"eventTime"` | `"embedding"` | `"embeddingModel"` | `"kind"` | `"kindValue"` | `"level"` | `"source"` | `"sourceChunkIds"`> & `object`
 
 Defined in: [src/lib/memory/store/types.ts:86](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#86)
 

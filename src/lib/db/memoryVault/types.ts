@@ -137,7 +137,7 @@ export interface StoredVaultMemory {
   sourceChunkIds: string[] | null;
   /** Times this fact has been re-observed (for ranking + UX badges). */
   proofCount: number | null;
-  /** How the memory was created: manual | auto-extracted | capsule | photo. */
+  /** How the memory was created: manual | auto-extracted | capsule | photo | assistant | assistant-web. */
   source: string | null;
   /** The photo(s) a SERVER-EXTRACTED memory was read out of. Null on every
    * memory that did not come from a photo. See {@link PhotoMediaRef}.
@@ -406,7 +406,7 @@ export interface UpdateVaultMemoryOptions {
    * the same source ids as the observation that triggered it.
    * Omit for unkeyed/manual observations. */
   observationSourceIds?: string[];
-  /** Set source ("manual" | "auto-extracted" | "capsule"). */
+  /** Set source ("manual" | "auto-extracted" | "capsule" | "assistant" | "assistant-web"). */
   source?: string;
   /**
    * W6 temporal lane — write the event-time fields on update. Use during

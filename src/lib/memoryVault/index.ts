@@ -37,6 +37,7 @@ export type {
   VaultSaveOperation,
   VaultWriteAction,
   VaultWriteInput,
+  VaultWriteOrigin,
   VaultWriteOutcome,
 } from "./tool";
-export { createMemoryVaultTool } from "./tool";
+export { createMemoryVaultTool, vaultWriteProvenance } from "./tool";

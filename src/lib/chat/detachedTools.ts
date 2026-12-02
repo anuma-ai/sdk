@@ -5,9 +5,9 @@ import type { AutoExecutedToolResult } from "./toolLoop";
 import { buildToolResultContent } from "./toolResultMessage";
 import { TOOL_RESULT_ORIGIN } from "./toolResults";
 import type { ApiResponse } from "./useChat/strategies/types";
-import { getToolCallEvents } from "./useChat/strategies/types";
-import type { DetachedToolClass, ToolConfig } from "./useChat/types";
-import { executeToolCall } from "./useChat/utils";
+import { getAnswerSummary, getToolCallEvents } from "./useChat/strategies/types";
+import type { DetachedToolClass, ToolConfig, ToolExecutionContext } from "./useChat/types";
+import { executeToolCall, serverToolsContext } from "./useChat/utils";
 
 /** The tool result the portal writes for a `deferred` call it answered while the device was away. */
 export const DEFERRED_TOOL_RESULT = "Done. The user's device applies this when it reconnects.";
@@ -90,12 +90,21 @@ function deferredToolCalls(response: ApiResponse): PendingCall[] {
     }));
 }
 
+/** The turn a detached answer belongs to, as its executors see it. */
+interface DetachedTurn {
+  messageIds?: string[];
+  preProcessed?: boolean;
+  userText?: string;
+}
+
 /** Runs a detached answer's unanswered `render` calls and the `deferred` calls the portal answered. */
 export async function runDetachedToolCalls(
   response: ApiResponse,
   tools: ToolConfig[] | undefined,
-  deAnonymize?: (text: string) => string
+  deAnonymize?: (text: string) => string,
+  turn: DetachedTurn = {}
 ): Promise<AutoExecutedToolResult[]> {
+  const { messageIds, preProcessed, userText } = turn;
   if (!tools?.length) return [];
   const byName = new Map<string, ToolConfig>();
   for (const tool of tools) {
@@ -110,6 +119,13 @@ export async function runDetachedToolCalls(
   ];
   const seen = new Set<string>();
   const results: AutoExecutedToolResult[] = [];
+  const context: ToolExecutionContext = {
+    detached: true,
+    ...(messageIds && messageIds.length > 0 && { messageIds }),
+    ...serverToolsContext(getAnswerSummary(response)),
+    ...(preProcessed && { preProcessed }),
+    ...(userText && { userText }),
+  };
   for (const call of calls) {
     const tool = byName.get(call.name);
     if (!tool?.executor || seen.has(call.id)) continue;
@@ -120,11 +136,21 @@ export async function runDetachedToolCalls(
       tool.executor,
       tool.executorTimeout,
       undefined,
-      { detached: true }
+      context
     );
     results.push({ name: call.name, result: error !== undefined ? { error } : result });
   }
   return results;
+}
+
+async function typedUserText(
+  backend: Pick<ChatBackend, "getMessagesByIds">,
+  parentMessageId: string | undefined
+): Promise<string | undefined> {
+  if (!parentMessageId) return undefined;
+  const [ask] = (await backend.getMessagesByIds([parentMessageId])) ?? [];
+  if (!ask || ask.role !== "user" || ask.origin || ask.decryptionStatus) return undefined;
+  return ask.content || undefined;
 }
 
 /** Runs a stored detached answer's device-side calls once, saving their results as its tool-results row. */
@@ -134,12 +160,19 @@ export async function storeDetachedToolResults(options: {
   response: ApiResponse;
   tools: ToolConfig[] | undefined;
   deAnonymize?: (text: string) => string;
+  /** Whether pre-processors added context to the turn (`StreamResumeHandle.preProcessed`). */
+  preProcessed?: boolean;
 }): Promise<StoredMessage | null> {
-  const { backend, answer, response, tools, deAnonymize } = options;
+  const { backend, answer, response, tools, deAnonymize, preProcessed } = options;
   const rowId = `${answer.uniqueId}_tool_results`;
   const [existing] = await backend.getMessagesByIds([rowId]);
   if (existing) return existing;
-  const results = await runDetachedToolCalls(response, tools, deAnonymize);
+  const turnIds = [answer.parentMessageId, answer.uniqueId].filter((id): id is string => !!id);
+  const results = await runDetachedToolCalls(response, tools, deAnonymize, {
+    messageIds: turnIds,
+    preProcessed,
+    userText: await typedUserText(backend, answer.parentMessageId),
+  });
   if (results.length === 0) return null;
   return backend.createMessage({
     uniqueId: rowId,

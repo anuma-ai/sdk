@@ -2,7 +2,7 @@
 
 > **MemoryRetainOptions** = `Omit`<[`RetainOptions`](../interfaces/RetainOptions.md), `"folderId"`> & `object`
 
-Defined in: [src/lib/memory/store/types.ts:126](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#126)
+Defined in: [src/lib/memory/store/types.ts:128](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/store/types.ts#128)
 
 `retain()` options minus `folderId` (see [MemoryUpdate](MemoryUpdate.md)).
 

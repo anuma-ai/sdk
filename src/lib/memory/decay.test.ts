@@ -155,6 +155,26 @@ describe("classifyDecay — manual source is protected from auto-archive only", 
   });
 });
 
+describe("classifyDecay — a memory the model saved is not manual", () => {
+  it.each(["assistant", "assistant-web"])(
+    "ages a %s memory out like an extracted one, instead of keeping it forever",
+    (source) => {
+      expect(
+        classifyDecay(
+          input({ source, factType: "other", updatedAt: NOW - (MEDIUM_TTL_MS + DAY) }),
+          NOW
+        )
+      ).toBe("archive");
+      expect(
+        classifyDecay(
+          input({ source, factType: "plan", updatedAt: NOW, eventTimeEnd: NOW - 30 * DAY }),
+          NOW
+        )
+      ).toBe("archive");
+    }
+  );
+});
+
 describe("classifyDecay — archived → delete transition", () => {
   it("keeps an archived row still inside the hard-delete window", () => {
     const verdict = classifyDecay(input({ archivedAt: NOW - (HARD_DELETE_WINDOW_MS - DAY) }), NOW);

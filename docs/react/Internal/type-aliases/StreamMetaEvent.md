@@ -2,7 +2,7 @@
 
 > **StreamMetaEvent** = `object`
 
-Defined in: [src/lib/chat/toolLoop.ts:736](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#736)
+Defined in: [src/lib/chat/toolLoop.ts:741](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#741)
 
 Payload for RunToolLoopOptions.onStreamMeta.
 
@@ -12,7 +12,7 @@ Payload for RunToolLoopOptions.onStreamMeta.
 
 > **inferenceId**: `string`
 
-Defined in: [src/lib/chat/toolLoop.ts:737](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#737)
+Defined in: [src/lib/chat/toolLoop.ts:742](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#742)
 
 ***
 
@@ -20,6 +20,6 @@ Defined in: [src/lib/chat/toolLoop.ts:737](https://github.com/anuma-ai/sdk/blob/
 
 > **round**: `number`
 
-Defined in: [src/lib/chat/toolLoop.ts:739](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#739)
+Defined in: [src/lib/chat/toolLoop.ts:744](https://github.com/anuma-ai/sdk/blob/main/src/lib/chat/toolLoop.ts#744)
 
 0 = initial request, 1+ = continuation round (same numbering as RequestEvent.round).

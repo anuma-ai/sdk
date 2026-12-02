@@ -93,6 +93,8 @@ export type MemoryUpdate = Pick<
   | "kind"
   | "kindValue"
   | "level"
+  | "source"
+  | "sourceChunkIds"
 > & { content: string };
 
 /**

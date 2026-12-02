@@ -226,7 +226,7 @@ If provided, updates the memory's scope (and the level it implies; a `profile` r
 
 Defined in: [src/lib/db/memoryVault/types.ts:410](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/memoryVault/types.ts#410)
 
-Set source ("manual" | "auto-extracted" | "capsule").
+Set source ("manual" | "auto-extracted" | "capsule" | "assistant" | "assistant-web").
 
 ***
 

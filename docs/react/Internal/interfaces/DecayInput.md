@@ -78,7 +78,7 @@ Last distinct observation; does not change the edit timestamp.
 
 Defined in: [src/lib/memory/decay.ts:102](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/decay.ts#102)
 
-`manual` | `auto-extracted` | `capsule` | null. Manual is never decayed.
+`manual` | `auto-extracted` | `capsule` | `assistant` | `assistant-web` | `photo` | null. Manual is never decayed.
 
 ***
 

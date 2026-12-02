@@ -248,6 +248,7 @@ export async function retainWithPersistence(
             observationSourceIds: options.sourceChunkIds,
             sourceChunkIds: mergedSourceIds,
             ...resurrect,
+            ...pickSourceUpdate(existing, options.source),
             lastObservedAt: Date.now(),
             ...(eventTimeUpdate && { eventTime: eventTimeUpdate }),
             ...(factTypeUpdate !== undefined && { factType: factTypeUpdate }),
@@ -512,6 +513,19 @@ function pickFactTypeUpdate(
   return incoming;
 }
 
+const ASSISTANT_SOURCES: ReadonlySet<string> = new Set(["assistant", "assistant-web"]);
+
+function pickSourceUpdate(
+  existing: { source: string | null },
+  incoming: RetainOptions["source"]
+): { source: "manual" } | undefined {
+  return (incoming ?? "manual") === "manual" &&
+    existing.source !== null &&
+    ASSISTANT_SOURCES.has(existing.source)
+    ? { source: "manual" }
+    : undefined;
+}
+
 function resurrectFields(existing: {
   archivedAt?: number | null;
 }): { restore: true } | { preserveUpdatedAt: true } {
@@ -635,6 +649,7 @@ async function tryConsolidate(
       observationSourceIds: options.sourceChunkIds,
       sourceChunkIds: mergedSourceIds,
       ...resurrect,
+      ...pickSourceUpdate(existing, options.source),
       lastObservedAt: Date.now(),
       ...(eventTimeUpdate && { eventTime: eventTimeUpdate }),
       ...(factTypeUpdate !== undefined && { factType: factTypeUpdate }),
@@ -692,6 +707,7 @@ async function tryConsolidate(
       embedding: JSON.stringify(newEmbedding),
       embeddingModel: consolidatedModel,
       ...resurrect,
+      ...pickSourceUpdate(existing, options.source),
       lastObservedAt: Date.now(),
       ...(eventTimeUpdate && { eventTime: eventTimeUpdate }),
       ...(factTypeUpdate !== undefined && { factType: factTypeUpdate }),

@@ -238,7 +238,7 @@ Scope for partitioning memories (e.g., "private", "shared").
 
 Defined in: [src/lib/db/memoryVault/types.ts:141](https://github.com/anuma-ai/sdk/blob/main/src/lib/db/memoryVault/types.ts#141)
 
-How the memory was created: manual | auto-extracted | capsule | photo.
+How the memory was created: manual | auto-extracted | capsule | photo | assistant | assistant-web.
 
 ***
 

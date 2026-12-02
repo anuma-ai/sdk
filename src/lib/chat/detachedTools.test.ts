@@ -288,6 +288,113 @@ describe("storeDetachedToolResults", () => {
     );
   });
 
+  it("tells the executors which turn the answer belongs to and which server tools it read", async () => {
+    const save = vi.fn(async () => "Memory saved.");
+    const response = {
+      object: "response",
+      output: [{ type: "message", content: [{ text: "Saved it." }] }],
+      tool_call_events: [
+        {
+          id: "c1",
+          name: "memory_vault_save",
+          arguments: '{"content":"a"}',
+          output: DEFERRED_TOOL_RESULT,
+        },
+      ],
+      answer_summary: {
+        duration_ms: 5,
+        source_count: 1,
+        sources: [
+          { name: "AnumaJinaMCP-search_web", status: "ok" },
+          { name: "AnumaSearchMCP-anuma_scrape_url", status: "failed" },
+        ],
+      },
+    } as unknown as ApiResponse;
+    await storeDetachedToolResults({
+      backend: {
+        createMessage: vi.fn(async (o: unknown) => o as never),
+        getMessagesByIds: async () => [],
+      },
+      answer: { uniqueId: "reply-1", parentMessageId: "ask-1", conversationId: "conv-1" } as never,
+      response,
+      tools: [tool("memory_vault_save", { detachedClass: "deferred", executor: save })],
+    });
+    expect(save).toHaveBeenCalledWith({ content: "a" }, undefined, {
+      detached: true,
+      messageIds: ["ask-1", "reply-1"],
+      serverTools: ["AnumaJinaMCP-search_web"],
+    });
+  });
+
+  it("carries the turn's pre-processor flag and the user's typed text into a detached save", async () => {
+    const save = vi.fn(async () => "Memory saved.");
+    const response = {
+      object: "response",
+      output: [{ type: "message", content: [{ text: "Saved it." }] }],
+      tool_call_events: [
+        {
+          id: "c1",
+          name: "memory_vault_save",
+          arguments: '{"content":"a"}',
+          output: DEFERRED_TOOL_RESULT,
+        },
+      ],
+    } as unknown as ApiResponse;
+    const getMessagesByIds = vi.fn(async (ids: string[]) =>
+      ids[0] === "ask-1"
+        ? [{ uniqueId: "ask-1", role: "user", content: "remember my flight is on the 14th" }]
+        : []
+    );
+    await storeDetachedToolResults({
+      backend: {
+        createMessage: vi.fn(async (o: unknown) => o as never),
+        getMessagesByIds,
+      } as never,
+      answer: { uniqueId: "reply-1", parentMessageId: "ask-1", conversationId: "conv-1" } as never,
+      response,
+      tools: [tool("memory_vault_save", { detachedClass: "deferred", executor: save })],
+      preProcessed: true,
+    });
+    expect(save).toHaveBeenCalledWith({ content: "a" }, undefined, {
+      detached: true,
+      messageIds: ["ask-1", "reply-1"],
+      preProcessed: true,
+      userText: "remember my flight is on the 14th",
+    });
+  });
+
+  it("does not read a synthetic parent row as the user's typed text", async () => {
+    const save = vi.fn(async () => "Memory saved.");
+    const response = {
+      object: "response",
+      output: [{ type: "message", content: [{ text: "Saved it." }] }],
+      tool_call_events: [
+        {
+          id: "c1",
+          name: "memory_vault_save",
+          arguments: '{"content":"a"}',
+          output: DEFERRED_TOOL_RESULT,
+        },
+      ],
+    } as unknown as ApiResponse;
+    await storeDetachedToolResults({
+      backend: {
+        createMessage: vi.fn(async (o: unknown) => o as never),
+        getMessagesByIds: async (ids: string[]) =>
+          ids[0] === "ask-1"
+            ? [{ uniqueId: "ask-1", role: "user", content: "remember X", origin: "tool_result" }]
+            : [],
+      } as never,
+      answer: { uniqueId: "reply-1", parentMessageId: "ask-1", conversationId: "conv-1" } as never,
+      response,
+      tools: [tool("memory_vault_save", { detachedClass: "deferred", executor: save })],
+    });
+    expect(save).toHaveBeenCalledWith({ content: "a" }, undefined, {
+      detached: true,
+      messageIds: ["ask-1", "reply-1"],
+    });
+  });
+
   it("runs nothing again once the answer has its tool-results row", async () => {
     const draw = vi.fn(async () => "drawn");
     const createMessage = vi.fn();
