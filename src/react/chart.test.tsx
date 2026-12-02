@@ -348,17 +348,12 @@ describe("ChartCard", () => {
     expect(Number(yAxis.getAttribute("data-padding-bottom"))).toBeGreaterThan(0);
   });
 
-  it("leaves value labels off a bar chart with too many bars to label", async () => {
-    await renderChart({
-      chartType: "bar",
-      data: Array.from({ length: 9 }, (_, i) => ({ token: `T${i}`, cap: 100 + i })),
-      dataKeys: ["cap"],
-      xAxisKey: "token",
-    });
+  it("leaves value labels off grouped bars, which sit too close to label", async () => {
+    await renderChart(BAR_DATA);
 
     expect(screen.queryByTestId("LabelList")).toBeNull();
     expect(screen.getByTestId("YAxis").hasAttribute("data-padding-top")).toBe(false);
-    expect(barSizes.cap(1, 0)).toBeGreaterThanOrEqual(3);
+    expect(barSizes.revenue(1, 0)).toBeGreaterThanOrEqual(3);
   });
 
   it("formats currency values and leads a single series with its latest value and change", async () => {

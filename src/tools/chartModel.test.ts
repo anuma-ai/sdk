@@ -155,21 +155,22 @@ describe("buildChartModel", () => {
     expect(model.longestTickLength).toBeGreaterThanOrEqual(model.formatters.tick(1000).length);
   });
 
-  it("labels bars only while there are few enough to read", () => {
-    const bars = (rows: number, keys: string[]) =>
+  it("labels a single series of bars only while every label fits in one row", () => {
+    const bars = (values: number[], format?: "currency" | "percent", keys = ["v"]) =>
       buildChartModel({
         chartType: "bar",
-        data: Array.from({ length: rows }, (_, i) =>
-          Object.fromEntries([["name", `N${i}`], ...keys.map((k) => [k, i + 1])])
+        data: values.map((v, i) =>
+          Object.fromEntries([["name", `N${i}`], ...keys.map((k) => [k, v])])
         ),
         dataKeys: keys,
         xAxisKey: "name",
+        valueFormat: format,
       }).labelBars;
 
-    expect(bars(2, ["v"])).toBe(true);
-    expect(bars(4, ["a", "b"])).toBe(true);
-    expect(bars(3, ["a", "b", "c"])).toBe(false);
-    expect(bars(9, ["v"])).toBe(false);
+    expect(bars([962.4, -2.1], "percent")).toBe(true);
+    expect(bars([962.4, -2.1, 40.5, 12.25, 7.75, 3.5], "percent")).toBe(true);
+    expect(bars([1669.02, 2253.29, 1980.4, 1745.1, 1801.33, 1690.5], "currency")).toBe(false);
+    expect(bars([962.4, -2.1], "percent", ["a", "b"])).toBe(false);
     expect(buildChartModel(SOL).labelBars).toBe(false);
   });
 
