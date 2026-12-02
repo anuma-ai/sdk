@@ -654,6 +654,7 @@ export {
   createVaultEmbeddingCache,
   DEFAULT_VAULT_CACHE_SIZE,
   eagerEmbedContent,
+  type FlaggedVaultSaveOperation,
   type ManualFactType,
   type MemoryVaultSearchOptions,
   type MemoryVaultToolOptions,

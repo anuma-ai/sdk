@@ -1,6 +1,6 @@
 # VaultWriteOrigin
 
-Defined in: [src/lib/memoryVault/tool.ts:57](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#57)
+Defined in: [src/lib/memoryVault/tool.ts:58](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#58)
 
 The chat turn a model-initiated save came from; a write without it is the user's own (`source: "manual"`).
 
@@ -10,7 +10,7 @@ The chat turn a model-initiated save came from; a write without it is the user's
 
 > **messageIds**: `string`\[]
 
-Defined in: [src/lib/memoryVault/tool.ts:59](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#59)
+Defined in: [src/lib/memoryVault/tool.ts:60](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#60)
 
 Stored ids of the turn's messages, empty when the tool ran outside a stored turn.
 
@@ -20,7 +20,7 @@ Stored ids of the turn's messages, empty when the tool ran outside a stored turn
 
 > **readExternalContent**: `boolean`
 
-Defined in: [src/lib/memoryVault/tool.ts:61](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#61)
+Defined in: [src/lib/memoryVault/tool.ts:62](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#62)
 
 The model had read server tool results or pre-processor context earlier in the turn.
 
@@ -30,6 +30,6 @@ The model had read server tool results or pre-processor context earlier in the t
 
 > `optional` **userRequested**: `boolean`
 
-Defined in: [src/lib/memoryVault/tool.ts:63](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#63)
+Defined in: [src/lib/memoryVault/tool.ts:64](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#64)
 
 The user's own typed message this turn asked to remember or save something.

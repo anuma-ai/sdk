@@ -1366,6 +1366,12 @@ Re-exports [FileProcessingStatus](../react/Internal/interfaces/FileProcessingSta
 
 ***
 
+### FlaggedVaultSaveOperation
+
+Re-exports [FlaggedVaultSaveOperation](../react/Internal/interfaces/FlaggedVaultSaveOperation.md)
+
+***
+
 ### FlushResult
 
 Re-exports [FlushResult](../react/Internal/interfaces/FlushResult.md)

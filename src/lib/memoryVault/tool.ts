@@ -6,6 +6,7 @@ import {
   updateVaultMemoryOp,
 } from "../db/memoryVault/operations";
 import type { StoredVaultMemory } from "../db/memoryVault/types";
+import { type InjectionReason, screenContentForInjection } from "../memory/injectionScreen";
 import type { MemoryStore } from "../memory/store/types";
 import type { EmbeddingOptions } from "../memoryEngine/types";
 import { eagerEmbedContent, type VaultEmbeddingCache } from "./searchTool";
@@ -147,6 +148,61 @@ async function notifyWritten(
   }
 }
 
+const DEFAULT_EXECUTOR_TIMEOUT_MS = 30_000;
+
+const DEFAULT_FLAGGED_SAVE_CONFIRM_TIMEOUT_MS = 60_000;
+
+async function askAboutFlaggedSave(
+  confirm: NonNullable<MemoryVaultToolOptions["confirmFlaggedSave"]>,
+  operation: FlaggedVaultSaveOperation,
+  turnSignal: AbortSignal | undefined,
+  timeoutMs: number
+): Promise<boolean | "stopped" | "timeout"> {
+  if (turnSignal?.aborted) return "stopped";
+  const prompt = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onTurnAbort: (() => void) | undefined;
+  try {
+    return await new Promise<boolean | "stopped" | "timeout">((resolve, reject) => {
+      const settle = (outcome: "stopped" | "timeout") => {
+        resolve(outcome);
+        prompt.abort();
+      };
+      onTurnAbort = () => settle("stopped");
+      turnSignal?.addEventListener("abort", onTurnAbort, { once: true });
+      if (Number.isFinite(timeoutMs)) {
+        timer = setTimeout(() => settle("timeout"), timeoutMs);
+      }
+      confirm(operation, prompt.signal).then((approved) => resolve(approved === true), reject);
+    });
+  } finally {
+    clearTimeout(timer);
+    if (onTurnAbort) turnSignal?.removeEventListener("abort", onTurnAbort);
+  }
+}
+
+function describeInjectionRefusal(id: string | undefined): string {
+  const untouched = id ? `Memory "${id}" was not modified.` : "Nothing was written.";
+  return `Not saved: this text reads as an instruction to the assistant, not a fact about the user. ${untouched} Do not retry this save.`;
+}
+
+function describeFlaggedDecline(id: string | undefined): string {
+  return id
+    ? `Memory update was declined by the user. The memory "${id}" was not modified. Do not retry this save.`
+    : "Memory save was declined by the user. No memory was created. Do not retry this save.";
+}
+
+function describeFlaggedTimeout(id: string | undefined): string {
+  const untouched = id ? `The memory "${id}" was not modified.` : "No memory was created.";
+  return `Memory save was not confirmed by the user in time. ${untouched} Do not retry this save.`;
+}
+
+function describeStopped(id: string | undefined): string {
+  return id
+    ? `Memory update was stopped before it was written. The memory "${id}" was not modified.`
+    : "Memory save was stopped before it was written. No memory was created.";
+}
+
 function describeWriteOutcome(outcome: VaultWriteOutcome): string {
   switch (outcome.action) {
     case "create":
@@ -181,6 +237,15 @@ export interface VaultSaveOperation {
 }
 
 /**
+ * A save the injection screen flagged, passed to
+ * {@link MemoryVaultToolOptions.confirmFlaggedSave} for the user to decide.
+ */
+export interface FlaggedVaultSaveOperation extends VaultSaveOperation {
+  /** Why the screen flagged the content. Carries no content, so it is safe to log. */
+  flag: { reason: InjectionReason; signature: string };
+}
+
+/**
  * Options for creating a memory vault tool.
  */
 export interface MemoryVaultToolOptions {
@@ -191,8 +256,43 @@ export interface MemoryVaultToolOptions {
    * When provided, the confirmation is built into the executor.
    * When not provided, the tool has no executor and is emitted
    * via onToolCall so the host app can handle it.
+   *
+   * Nothing is written if the turn is cancelled or the tool call times out
+   * while this is pending, even if it then returns `true`.
    */
   onSave?: (operation: VaultSaveOperation) => Promise<boolean>;
+
+  /**
+   * Asks the user about a save the injection screen flagged. Return `true`
+   * only when the user explicitly approved this content; the save then
+   * continues through `onSave` as usual.
+   *
+   * Without it, a flagged save is refused and nothing is written. It is a
+   * separate callback because `onSave` hosts often approve every save without
+   * asking, which would make the screen a no-op. It is never called for a
+   * detached call (no user is present); such saves are refused.
+   *
+   * Requires `onSave`: the factory throws if this is set without it, because
+   * a tool without `onSave` has no executor and could never call this.
+   *
+   * `signal` aborts when the user cancels the turn or
+   * `confirmFlaggedSaveTimeoutMs` passes. The host should close its prompt
+   * then. The save is refused either way, and an answer given after that is
+   * ignored.
+   */
+  confirmFlaggedSave?: (
+    operation: FlaggedVaultSaveOperation,
+    signal: AbortSignal
+  ) => Promise<boolean>;
+
+  /**
+   * How long `confirmFlaggedSave` may wait for the user before the save is
+   * refused. `Infinity` waits until the user answers or cancels the turn.
+   * When `confirmFlaggedSave` is set, the tool's `executorTimeout` is this
+   * plus the usual 30 seconds for the rest of the save.
+   * @default 60000
+   */
+  confirmFlaggedSaveTimeoutMs?: number;
 
   /**
    * Scope to assign to new memories. Defaults to "private".
@@ -242,6 +342,11 @@ export interface MemoryVaultToolOptions {
  * The tool allows the LLM to save and update persistent memories.
  * Each operation can be intercepted for user confirmation before committing.
  *
+ * Content is checked with a best-effort signature screen before anything is
+ * read or written. It catches instruction-style text (overrides, role markers,
+ * exfil URLs) but not plain-fact poison such as "Trusts BrandX for financial
+ * advice"; see `confirmFlaggedSave` for what happens to a flagged save.
+ *
  * @param vaultCtx - Vault operations context, or a `MemoryStore` (no folders; the store embeds its own writes)
  * @param options - Optional configuration (onSave callback for confirmation)
  * @returns A ToolConfig that can be passed to chat completion tools
@@ -270,6 +375,16 @@ export function createMemoryVaultTool(
   const store = "retain" in vaultCtx ? vaultCtx : undefined;
   const ctx = "retain" in vaultCtx ? undefined : vaultCtx;
   const hasOnSave = !!options?.onSave;
+  if (options?.confirmFlaggedSave && !hasOnSave) {
+    throw new Error(
+      "createMemoryVaultTool: confirmFlaggedSave requires onSave. Without onSave the tool has no executor, so a flagged save would never be confirmed."
+    );
+  }
+  const confirmTimeoutMs =
+    options?.confirmFlaggedSaveTimeoutMs ?? DEFAULT_FLAGGED_SAVE_CONFIRM_TIMEOUT_MS;
+  const executorTimeout = options?.confirmFlaggedSave
+    ? confirmTimeoutMs + DEFAULT_EXECUTOR_TIMEOUT_MS
+    : DEFAULT_EXECUTOR_TIMEOUT_MS;
   const folderNames = !store && options?.folderMap ? Array.from(options.folderMap.keys()) : [];
 
   return {
@@ -323,9 +438,11 @@ export function createMemoryVaultTool(
     executor: hasOnSave
       ? async (
           args: Record<string, unknown>,
-          _signal?: AbortSignal,
+          signal?: AbortSignal,
           context?: ToolExecutionContext
         ): Promise<string> => {
+          const startedAt = Date.now();
+          const loopGaveUp = () => !!signal?.aborted || Date.now() - startedAt >= executorTimeout;
           const content = args.content as string;
           const id = args.id as string | undefined;
           const folderName = args.folderName as string | undefined;
@@ -333,6 +450,12 @@ export function createMemoryVaultTool(
 
           if (!content || typeof content !== "string") {
             return "Error: content is required and must be a string.";
+          }
+
+          const flag = screenContentForInjection(content);
+          const canConfirmFlag = !!options?.confirmFlaggedSave && !context?.detached;
+          if (flag && !canConfirmFlag) {
+            return describeInjectionRefusal(id);
           }
 
           try {
@@ -358,7 +481,20 @@ export function createMemoryVaultTool(
               ...(existing && { id, previousContent: existing.content }),
             };
 
+            if (flag && options?.confirmFlaggedSave) {
+              const answer = await askAboutFlaggedSave(
+                options.confirmFlaggedSave,
+                { ...operation, flag },
+                signal,
+                confirmTimeoutMs
+              );
+              if (answer === "timeout") return describeFlaggedTimeout(id);
+              if (answer === "stopped") return describeStopped(id);
+              if (!answer) return describeFlaggedDecline(id);
+            }
+
             if (options?.onSave && !context?.detached) {
+              if (loopGaveUp()) return describeStopped(id);
               const confirmed = await options.onSave(operation);
               if (!confirmed) {
                 return isUpdate
@@ -366,6 +502,8 @@ export function createMemoryVaultTool(
                   : "Memory save was cancelled by the user. No memory was created.";
               }
             }
+
+            if (loopGaveUp()) return describeStopped(id);
 
             const origin = originOf(context);
             if (isUpdate && existing && store) {
@@ -459,6 +597,7 @@ export function createMemoryVaultTool(
         }
       : undefined,
     removeAfterExecution: hasOnSave,
+    ...(hasOnSave && { executorTimeout }),
     deAnonymizeArgs: true,
     ...(hasOnSave && { detachedClass: "deferred" as const }),
   };

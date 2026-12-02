@@ -2,7 +2,7 @@
 
 > **vaultWriteProvenance**(`input`: `Pick`<[`VaultWriteInput`](../interfaces/VaultWriteInput.md), `"origin"`>): `object`
 
-Defined in: [src/lib/memoryVault/tool.ts:80](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#80)
+Defined in: [src/lib/memoryVault/tool.ts:81](https://github.com/anuma-ai/sdk/blob/main/src/lib/memoryVault/tool.ts#81)
 
 The `source` and `sourceChunkIds` to store a vault write with.
 

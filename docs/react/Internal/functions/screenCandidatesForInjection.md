@@ -2,7 +2,7 @@
 
 > **screenCandidatesForInjection**(`candidates`: readonly [`ExtractedCandidate`](../interfaces/ExtractedCandidate.md)\[], `options`: [`InjectionScreenOptions`](../interfaces/InjectionScreenOptions.md)): [`ScreenResult`](../interfaces/ScreenResult.md)
 
-Defined in: [src/lib/memory/injectionScreen.ts:246](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/injectionScreen.ts#246)
+Defined in: [src/lib/memory/injectionScreen.ts:290](https://github.com/anuma-ai/sdk/blob/main/src/lib/memory/injectionScreen.ts#290)
 
 Screen extraction candidates for injection / poisoning signatures.
 
