@@ -2,7 +2,7 @@
 
 > **ChartCard**(`__namedParameters`: [`ChartCardProps`](../../../Internal/type-aliases/ChartCardProps.md)): `Element`
 
-Defined in: [src/react/chart.tsx:374](https://github.com/anuma-ai/sdk/blob/main/src/react/chart.tsx#374)
+Defined in: [src/react/chart.tsx:381](https://github.com/anuma-ai/sdk/blob/main/src/react/chart.tsx#381)
 
 ## Parameters
 

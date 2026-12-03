@@ -29,6 +29,7 @@ export type ChartModel = {
   trend?: ChartTrend;
   title?: string;
   showDots: boolean;
+  labelBars: boolean;
   endIndexes: Record<string, number>;
   curve: "linear" | "monotone";
   hasNegative: boolean;
@@ -37,6 +38,7 @@ export type ChartModel = {
 };
 
 const DOT_LIMIT = 12;
+const LABEL_ROW_CHARS = 44;
 const MAX_TICKS = 8;
 const MINUS = "\u2212";
 
@@ -180,6 +182,11 @@ function buildTrend(
   };
 }
 
+function barLabelsFit(values: number[], formatters: ChartFormatters): boolean {
+  const longest = values.reduce((max, value) => Math.max(max, formatters.value(value).length), 0);
+  return values.length * (longest + 1) <= LABEL_ROW_CHARS;
+}
+
 function lastValueIndex(points: ChartDataPoint[], key: string): number {
   for (let index = points.length - 1; index >= 0; index--) {
     if (typeof points[index][key] === "number") return index;
@@ -217,7 +224,8 @@ export function buildChartModel(spec: ChartSpec): ChartModel {
           .join(" \u2013 ") || undefined
       : undefined;
   const trend = trendBase ? { ...trendBase, range } : undefined;
-  const tickSamples = [...(yDomain ?? []), ...values].map((value) => formatters.tick(value));
+  const axisExtremes = yDomain ?? (chartType === "bar" ? niceTicks([0, ...values]) : undefined);
+  const tickSamples = [...(axisExtremes ?? []), ...values].map((value) => formatters.tick(value));
   const showDots = data.length <= DOT_LIMIT;
   return {
     isTrendChart,
@@ -231,6 +239,7 @@ export function buildChartModel(spec: ChartSpec): ChartModel {
     trend,
     title: title ?? (trend ? seriesLabels[dataKeys[0]] : undefined),
     showDots,
+    labelBars: chartType === "bar" && plottedKeys.length === 1 && barLabelsFit(values, formatters),
     endIndexes: Object.fromEntries(plottedKeys.map((key) => [key, lastValueIndex(data, key)])),
     curve: showDots ? "linear" : "monotone",
     hasNegative: values.some((value) => value < 0),

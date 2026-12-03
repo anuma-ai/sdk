@@ -5,6 +5,8 @@ import { ChartCard, ChartContainer, ChartLegendContent, ChartTooltipContent } fr
 import type { ChartDataPoint, DisplayChartResult } from "../tools/chart";
 
 const lineDots: Record<string, any> = vi.hoisted(() => ({}));
+const barSizes: Record<string, any> = vi.hoisted(() => ({}));
+const barLabels: Record<string, any> = vi.hoisted(() => ({}));
 
 vi.mock("recharts", () => {
   function safeAttrs(props: Record<string, unknown>) {
@@ -33,7 +35,14 @@ vi.mock("recharts", () => {
     LineChart: createMock("LineChart"),
     AreaChart: createMock("AreaChart"),
     PieChart: createMock("PieChart"),
-    Bar: createMock("Bar"),
+    Bar: ({ minPointSize, ...props }: any) => {
+      barSizes[props.dataKey] = minPointSize;
+      return createMock("Bar")(props);
+    },
+    LabelList: ({ formatter, ...props }: any) => {
+      barLabels[props.dataKey] = formatter;
+      return createMock("LabelList")(props);
+    },
     Line: ({ dot, ...props }: any) => {
       lineDots[props.dataKey] = dot;
       return createMock("Line")({ ...props, "dot-kind": typeof dot });
@@ -44,9 +53,11 @@ vi.mock("recharts", () => {
     Label: createMock("Label"),
     XAxis: ({ padding, ...props }: any) =>
       createMock("XAxis")({ ...props, "padding-left": padding?.left }),
-    YAxis: ({ tickFormatter, domain, ...props }: any) =>
+    YAxis: ({ tickFormatter, domain, padding, ...props }: any) =>
       createMock("YAxis")({
         ...props,
+        "padding-top": padding?.top,
+        "padding-bottom": padding?.bottom,
         "tick-sample": tickFormatter?.(2150000000000),
         "tick-labels": props.ticks?.map((tick: number) => tickFormatter?.(tick)).join("|"),
         "domain-low": domain?.[0],
@@ -311,6 +322,38 @@ describe("ChartCard", () => {
     await renderChart(BAR_DATA);
 
     expect(screen.getByTestId("YAxis").hasAttribute("data-domain-low")).toBe(false);
+  });
+
+  it("labels each bar with its value and keeps a tiny bar visible beside a huge one", async () => {
+    await renderChart({
+      chartType: "bar",
+      title: "RITUAL vs ETH 24h change (%)",
+      data: [
+        { asset: "RITUAL", change: 962.4 },
+        { asset: "ETH", change: -2.1 },
+      ],
+      dataKeys: ["change"],
+      xAxisKey: "asset",
+      valueFormat: "percent",
+    });
+
+    expect(screen.getByTestId("LabelList").getAttribute("data-position")).toBe("top");
+    expect(barLabels.change(-2.1)).toBe("-2.1%");
+    expect(barLabels.change(null)).toBe("");
+    expect(barSizes.change(-2.1, 1)).toBeGreaterThanOrEqual(3);
+    expect(barSizes.change(0, 0)).toBe(0);
+    expect(barSizes.change(null, 0)).toBe(0);
+    const yAxis = screen.getByTestId("YAxis");
+    expect(Number(yAxis.getAttribute("data-padding-top"))).toBeGreaterThan(0);
+    expect(Number(yAxis.getAttribute("data-padding-bottom"))).toBeGreaterThan(0);
+  });
+
+  it("leaves value labels off grouped bars, which sit too close to label", async () => {
+    await renderChart(BAR_DATA);
+
+    expect(screen.queryByTestId("LabelList")).toBeNull();
+    expect(screen.getByTestId("YAxis").hasAttribute("data-padding-top")).toBe(false);
+    expect(barSizes.revenue(1, 0)).toBeGreaterThanOrEqual(3);
   });
 
   it("formats currency values and leads a single series with its latest value and change", async () => {

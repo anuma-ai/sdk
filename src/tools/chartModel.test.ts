@@ -140,6 +140,40 @@ describe("buildChartModel", () => {
     expect(long).toMatchObject({ showDots: false, curve: "monotone" });
   });
 
+  it("sizes a bar chart's axis for the round ticks beyond its data", () => {
+    const model = buildChartModel({
+      chartType: "bar",
+      data: [
+        { asset: "RITUAL", change: 962.4 },
+        { asset: "ETH", change: -2.1 },
+      ],
+      dataKeys: ["change"],
+      xAxisKey: "asset",
+      valueFormat: "percent",
+    });
+
+    expect(model.longestTickLength).toBeGreaterThanOrEqual(model.formatters.tick(1000).length);
+  });
+
+  it("labels a single series of bars only while every label fits in one row", () => {
+    const bars = (values: number[], format?: "currency" | "percent", keys = ["v"]) =>
+      buildChartModel({
+        chartType: "bar",
+        data: values.map((v, i) =>
+          Object.fromEntries([["name", `N${i}`], ...keys.map((k) => [k, v])])
+        ),
+        dataKeys: keys,
+        xAxisKey: "name",
+        valueFormat: format,
+      }).labelBars;
+
+    expect(bars([962.4, -2.1], "percent")).toBe(true);
+    expect(bars([962.4, -2.1, 40.5, 12.25, 7.75, 3.5], "percent")).toBe(true);
+    expect(bars([1669.02, 2253.29, 1980.4, 1745.1, 1801.33, 1690.5], "currency")).toBe(false);
+    expect(bars([962.4, -2.1], "percent", ["a", "b"])).toBe(false);
+    expect(buildChartModel(SOL).labelBars).toBe(false);
+  });
+
   it("points each series' end marker at its last row that has a value", () => {
     const model = buildChartModel({
       chartType: "line",
