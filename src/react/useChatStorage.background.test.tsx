@@ -621,6 +621,36 @@ describe("useChatStorage background turns", () => {
       expect(fromB64url(registered[0])).toHaveLength(65);
     });
 
+    it("keeps the answer summary the portal sealed with the answer", async () => {
+      const sources = [
+        { name: "AnumaSearchMCP-anuma_text_search", status: "ok" },
+        { name: "context:coinmarketcap", status: "ok" },
+      ];
+      const { inbox } = fakeInbox([
+        {
+          id: "0xsum",
+          plaintext: {
+            ...sealedAnswer("0xsum", "msg_parent"),
+            assistant_message_id: "msg_bg_turn",
+            response: {
+              ...answer("Answer from the inbox."),
+              answer_summary: { duration_ms: 4200, source_count: 2, sources },
+            },
+          },
+        },
+      ]);
+      const { result } = renderWithInbox(inbox, await deviceWithTurn("msg_parent"));
+
+      await act(async () => {
+        await result.current.deliverInbox();
+      });
+
+      const stored = (await result.current.getMessages("conv_bg")).find(
+        (message) => message.uniqueId === "msg_bg_turn"
+      );
+      expect(stored?.usage?.answerSummary).toEqual({ durationMs: 4200, sourceCount: 2, sources });
+    });
+
     it("registers the key with a new inbox handed to the same hook", async () => {
       const first = fakeInbox([]);
       const second = fakeInbox([]);

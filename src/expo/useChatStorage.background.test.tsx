@@ -675,6 +675,40 @@ describe("expo useChatStorage background turns", () => {
       expect(removed).toEqual(["0xin"]);
     });
 
+    it("keeps the answer summary the portal sealed with the answer", async () => {
+      const sources = [
+        { name: "AnumaSearchMCP-anuma_text_search", status: "ok" },
+        { name: "context:coinmarketcap", status: "ok" },
+      ];
+      const item = sealed("0xsum", "msg_p");
+      const { inbox } = fakeInbox([
+        {
+          id: "0xsum",
+          plaintext: {
+            ...item,
+            response: {
+              ...item.response,
+              answer_summary: { duration_ms: 4200, source_count: 2, sources },
+            },
+          },
+        },
+      ]);
+      const { result } = renderStorage({
+        inbox,
+        withWallet: true,
+        database: await deviceWithParent("msg_p"),
+      });
+
+      await act(async () => {
+        await result.current.deliverInbox();
+      });
+
+      const stored = (await result.current.getMessages("conv_bg")).find(
+        (message) => message.uniqueId === "msg_reply_0xsum"
+      );
+      expect(stored?.usage?.answerSummary).toEqual({ durationMs: 4200, sourceCount: 2, sources });
+    });
+
     describe("without signMessage, as the mobile app passes it", () => {
       beforeEach(() => {
         clearAllEncryptionState();
